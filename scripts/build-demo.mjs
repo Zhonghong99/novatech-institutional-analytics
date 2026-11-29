@@ -118,8 +118,26 @@ export function buildDataset() {
   };
 }
 
+export function buildActivity(data) {
+  const accounts = new Map(data.accounts.map((a, i) => [a.id, i]));
+  const products = new Map(data.products.map((p, i) => [p.id, i]));
+  const company = new Set(data.accounts.filter((a) => a.unit !== "SkyLink" && ["Prime", "Core"].includes(a.plan)).map((a) => a.id));
+  const dates = [...new Set(read("risk_book_by_day").map((r) => r.date))].sort();
+  const dateIndex = new Map(dates.map((date, i) => [date, i]));
+  const trading = read("product_trading_by_day").filter((r) => company.has(r.account_id)).map((r) => [
+    dateIndex.get(r.date), accounts.get(r.account_id), products.get(r.product_id), cents(r.operating_profit_usd),
+    Number(r.trading_amount_usd), cents(r.commission_earned_usd), cents(r.service_cost_usd),
+  ]);
+  const balances = read("account_balances_by_day").filter((r) => company.has(r.account_id)).map((r) => [
+    dateIndex.get(r.date), accounts.get(r.account_id), cents(r.closing_balance_usd),
+    cents(r.deposits_usd), cents(r.withdrawals_usd),
+  ]);
+  return { dates, trading, balances };
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const data = buildDataset();
   writeFileSync(new URL("docs/demo/data.json", root), JSON.stringify(data) + "\n");
+  writeFileSync(new URL("docs/demo/activity.json", root), JSON.stringify(buildActivity(data)) + "\n");
   console.log(`Prepared ${data.months.length} months, ${data.customers.length} customers, and ${data.bills.length} monthly bills.`);
 }

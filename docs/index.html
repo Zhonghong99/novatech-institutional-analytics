@@ -3,50 +3,46 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="An interactive demo of how a fictional company tracks customer profitability.">
-  <meta name="theme-color" content="#142523">
-  <title>Customer profitability | NovaTech</title>
+  <meta name="description" content="Explore how a fictional company traces its trading profit from customers to accounts and products.">
+  <meta name="theme-color" content="#182944">
+  <title>Customer performance | NovaTech</title>
   <link rel="stylesheet" href="./demo/style.css">
   <script type="module" src="./demo/dashboard.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to dashboard</a>
-  <div class="shell">
-    <aside class="sidebar" aria-label="Sidebar">
-      <a class="brand" href="./" aria-label="NovaTech overview">
+  <a class="skip-link" href="#main">Skip to report</a>
+  <header class="report-header">
+    <div class="masthead">
+      <a class="brand" href="./" aria-label="NovaTech company overview">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span>NovaTech<small>Customer profitability</small></span>
+        <span>NovaTech <small>Institutional reporting</small></span>
       </a>
-      <nav class="navigation" aria-label="Dashboard pages">
-        <a href="?view=overview" data-view="overview" aria-current="page"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a>
-        <a href="?view=products" data-view="products"><span class="nav-icon" aria-hidden="true">▤</span>Products</a>
-        <a href="?view=targets" data-view="targets"><span class="nav-icon" aria-hidden="true">◎</span>Targets</a>
-        <a href="?view=billing" data-view="billing"><span class="nav-icon" aria-hidden="true">▧</span>Monthly billing</a>
-        <a href="?view=accounts" data-view="accounts"><span class="nav-icon" aria-hidden="true">◫</span>Accounts</a>
-      </nav>
-      <div class="sidebar-bottom">
-        <span>Fictional company · Sample data</span>
-        <a href="https://github.com/Zhonghong99/novatech-institutional-analytics">View source on GitHub</a>
+      <div class="mast-meta">
+        <span class="sample"><i aria-hidden="true"></i>Fictional data</span>
+        <span class="currency">USD</span>
+        <a href="https://github.com/Zhonghong99/novatech-institutional-analytics">Source on GitHub</a>
       </div>
-    </aside>
-    <main id="main" class="workspace">
-      <header class="topbar">
-        <p id="breadcrumb">Dashboard <span>/</span> Overview</p>
-        <span class="time-range"><span class="status-dot"></span> Jan 2025 – Oct 2026</span>
-      </header>
-      <div class="content">
-        <section class="intro" aria-labelledby="page-title">
-          <div>
-            <h1 id="page-title">Which customers make money?</h1>
-            <p id="page-description">See what customers earned for NovaTech before and after monthly fees and credits.</p>
-          </div>
-          <div class="filters" id="filters"></div>
-        </section>
-        <p id="announcement" class="sr-only" role="status" aria-live="polite"></p>
-        <section id="dashboard" aria-label="Dashboard results" aria-busy="true"><p class="loading">Loading sample data…</p></section>
-        <noscript><p class="empty">Enable JavaScript to use the dashboard filters. The sample CSVs are also available on GitHub.</p></noscript>
+    </div>
+    <nav class="navigation" aria-label="Report pages">
+      <div>
+        <a href="?view=overview" data-view="overview" aria-current="page">Overview</a>
+        <a href="?view=products" data-view="products">Products</a>
+        <a href="?view=targets" data-view="targets">Targets</a>
+        <a href="?view=billing" data-view="billing">Monthly billing</a>
+        <a href="?view=accounts" data-view="accounts">Accounts</a>
       </div>
-    </main>
-  </div>
+    </nav>
+  </header>
+  <main id="main" class="workspace">
+    <div class="intro">
+      <nav class="trail" id="breadcrumb" aria-label="Current report">Company overview</nav>
+      <h1 id="page-title">Customer performance</h1>
+      <p id="page-description">See how much the company earned, then trace it to customers, accounts and products.</p>
+    </div>
+    <form class="filters" id="filters" aria-label="Report filters"></form>
+    <p id="announcement" class="sr-only" role="status" aria-live="polite"></p>
+    <div id="dashboard" aria-label="Report results" aria-busy="true"><p class="loading">Loading sample data…</p></div>
+    <noscript><p class="empty">Enable JavaScript to explore the report.</p></noscript>
+  </main>
 </body>
 </html>
