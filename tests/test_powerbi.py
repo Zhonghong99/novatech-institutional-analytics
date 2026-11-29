@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from build_model import MEASURES, MODEL, RELATIONSHIPS, TABLES, column
 from build_powerbi import build
-from generate_data import SCHEMA
+from data_files import PUBLIC_FILES
 
 POWERBI = ROOT / "powerbi"
 DEFINITION = POWERBI / MODEL / "definition"
@@ -54,7 +54,13 @@ class PowerBITests(unittest.TestCase):
             }
             self.assertEqual(files, committed)
             for relative in files:
-                self.assertEqual((output / relative).read_bytes(), (POWERBI / relative).read_bytes(), relative)
+                generated = (output / relative).read_bytes()
+                checked_in = (POWERBI / relative).read_bytes()
+                if relative.name == "expressions.tmdl":
+                    # Compression libraries can emit different valid byte streams.
+                    generated = re.sub(rb'(?:\t{3}"[A-Za-z0-9+/=]+",?\n)+', b"<fixture>\n", generated)
+                    checked_in = re.sub(rb'(?:\t{3}"[A-Za-z0-9+/=]+",?\n)+', b"<fixture>\n", checked_in)
+                self.assertEqual(generated, checked_in, relative)
 
     def test_pbip_shortcuts_and_report_model_paths_resolve(self):
         expected = {"NovaTech": EXPECTED_PAGES, "NovaTech Backend": EXPECTED_PAGES[:3]}
@@ -104,14 +110,17 @@ class PowerBITests(unittest.TestCase):
         text = (DEFINITION / "expressions.tmdl").read_text()
         self.assertIn('expression DataFolder = "" meta', text)
         matches = re.findall(r'ReadFixture\("([a-z_]+)\.csv", \{(.*?)\n\s*\},', text, flags=re.S)
-        self.assertEqual({name for name, _ in matches}, set(SCHEMA))
+        self.assertEqual({name for name, _ in matches}, set(PUBLIC_FILES))
         for name, chunks in matches:
             with self.subTest(table=name):
                 payload = "".join(re.findall(r'"([a-zA-Z0-9+/=]+)"', chunks))
                 with (ROOT / "data" / f"{name}.csv").open("rb") as file:
                     self.assertEqual(gzip.decompress(base64.b64decode(payload, validate=True)), file.read())
-                partition = (DEFINITION / "tables" / f"{TABLES[name]}.tmdl").read_text()
-                self.assertIn(f"source = {name}_import", partition)
+        for source, table in TABLES.items():
+            with self.subTest(partition=table):
+                partition = (DEFINITION / "tables" / f"{table}.tmdl").read_text()
+                self.assertIn(f"source = {source}_import", partition)
+                self.assertIn(f"expression {source}_import =", text)
 
     def test_visuals_fit_the_canvas_and_registered_resources_resolve(self):
         for report in POWERBI.glob("*.Report"):

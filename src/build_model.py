@@ -8,7 +8,8 @@ import json
 from pathlib import Path
 from textwrap import indent
 
-from generate_data import END, ROOT, SCHEMA
+from data_files import PUBLIC_FILES, public_fields
+from generate_data import END, METRICS, PERIODS, RISK_BOOKS, ROOT, SCHEMA, START
 
 MODEL = "NovaTech.SemanticModel"
 FABRIC_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric"
@@ -277,32 +278,38 @@ RETURN IF(NOT ISBLANK(Grade),
 """, folder="OKR", category="ImageUrl")
 
 
+def m_rows(rows):
+    return "{" + ", ".join("{" + ", ".join(json.dumps(value) for value in row) + "}" for row in rows) + "}"
+
+
+def m_date(value):
+    return f"#date({value.year}, {value.month}, {value.day})"
+
+
 def expressions(data):
-    data_types = {"str": "type text", "int": "Int64.Type", "date": "type date"}
-    definitions = ['expression DataFolder = "" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = false]']
-    definitions.append("""expression ReadFixture =
-		(fileName as text, payload as list, columns as list) as table =>
-		let
-		    Folder = Text.Trim(DataFolder),
-		    Content = if Folder = ""
-		        then Binary.Decompress(Binary.FromText(Text.Combine(payload, ""), BinaryEncoding.Base64), Compression.GZip)
-		        else File.Contents(Folder & "/" & fileName),
-		    Parsed = Csv.Document(Content, [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
-		    Header = Table.PromoteHeaders(Parsed, [PromoteAllScalars = true]),
-		    Nulls = Table.ReplaceValue(Header, "", null, Replacer.ReplaceValue, Table.ColumnNames(Header)),
-		    Typed = Table.TransformColumnTypes(Nulls, columns, "en-US")
-		in
-		    Typed""")
-    for name, fields in SCHEMA.items():
+    data_types = {"str": "type text", "int": "Int64.Type", "date": "type date", "usd": "Currency.Type"}
+    template = (ROOT / "src" / "power_query.tmdl").read_text(encoding="utf-8")
+    replacements = {
+        "%DATE_START%": m_date(START),
+        "%DATE_END%": m_date(END),
+        "%RISK_BOOKS%": m_rows(RISK_BOOKS),
+        "%OKR_PERIODS%": m_rows(row[:3] for row in PERIODS),
+        "%OKR_METRICS%": m_rows((*row, order) for order, row in enumerate(METRICS, 1)),
+    }
+    for token, value in replacements.items():
+        template = template.replace(token, value)
+    definitions = [template.rstrip()]
+    for name in PUBLIC_FILES:
         binary = io.BytesIO()
         with gzip.GzipFile(fileobj=binary, mode="wb", filename="", mtime=0) as stream:
             stream.write((data / f"{name}.csv").read_bytes())
         payload = base64.b64encode(binary.getvalue()).decode("ascii")
         chunks = ",\n".join(f'\t\t\t"{payload[i:i + 4096]}"' for i in range(0, len(payload), 4096))
-        types = ", ".join(f'{{"{field}", {data_types[kind]}}}' for field, kind in fields.items())
-        definitions.append(f'expression {name}_import =\n\t\tReadFixture("{name}.csv", {{\n{chunks}\n\t\t}}, {{{types}}})')
+        columns = public_fields(name)
+        types = ", ".join(f'{{"{label}", "{field}", {data_types[kind]}}}' for field, label, kind in columns)
+        money = ", ".join(f'"{field}"' for field, _, kind in columns if kind == "usd")
+        definitions.append(f'expression {name}_source =\n\t\tReadFixture("{name}.csv", {{\n{chunks}\n\t\t}}, {{{types}}}, {{{money}}})')
     return "\n\n".join(definitions) + "\n"
-
 
 def render_table(csv_name):
     name = TABLES[csv_name]
@@ -316,6 +323,8 @@ def render_table(csv_name):
                       "\t\t\tcolumn: 'Reporting Scope'", "\t\tlevel Brand", "\t\t\tcolumn: Brand",
                       "\t\tlevel Account", "\t\t\tcolumn: Account"))
     for field, kind in SCHEMA[csv_name].items():
+        if csv_name == "fact_billing" and field in {"eligible_days", "fee_owner", "prorated_floor_cents", "override_type"}:
+            continue
         alias = column(name, field)
         lines.extend(("", f"\tcolumn {quote(alias)}", f"\t\tdataType: " + {"str": "string", "int": "int64", "date": "dateTime"}[kind],
                       f"\t\tsourceColumn: {field}", "\t\tsummarizeBy: none"))

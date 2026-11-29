@@ -1,0 +1,19 @@
+target_period,start_date,end_date,what_we_measure,target_value
+6 Months,2025-05-01,2025-10-31,Net Company PnL,330000
+6 Months,2025-05-01,2025-10-31,Average Daily Volume,180000000
+6 Months,2025-05-01,2025-10-31,Active Clients,12
+6 Months,2025-05-01,2025-10-31,Managed DPM,17
+6 Months,2025-05-01,2025-10-31,Risk Book DPM,22
+6 Months,2025-05-01,2025-10-31,All-Time Onboarded,
+12 Months,2025-05-01,2026-04-30,Net Company PnL,880000
+12 Months,2025-05-01,2026-04-30,Average Daily Volume,195000000
+12 Months,2025-05-01,2026-04-30,Active Clients,17
+12 Months,2025-05-01,2026-04-30,Managed DPM,18
+12 Months,2025-05-01,2026-04-30,Risk Book DPM,24
+12 Months,2025-05-01,2026-04-30,All-Time Onboarded,
+18 Months,2025-05-01,2026-10-31,Net Company PnL,1700000
+18 Months,2025-05-01,2026-10-31,Average Daily Volume,215000000
+18 Months,2025-05-01,2026-10-31,Active Clients,20
+18 Months,2025-05-01,2026-10-31,Managed DPM,20
+18 Months,2025-05-01,2026-10-31,Risk Book DPM,24
+18 Months,2025-05-01,2026-10-31,All-Time Onboarded,

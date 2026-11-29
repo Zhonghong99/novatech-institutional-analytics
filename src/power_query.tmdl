@@ -1,0 +1,98 @@
+expression DataFolder = "" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = false]
+
+expression ReadFixture =
+		(fileName as text, payload as list, columns as list, moneyColumns as list) as table =>
+		let
+		    Folder = Text.Trim(DataFolder),
+		    Content = if Folder = ""
+		        then Binary.Decompress(Binary.FromText(Text.Combine(payload, ""), BinaryEncoding.Base64), Compression.GZip)
+		        else File.Contents(Folder & "/" & fileName),
+		    Parsed = Csv.Document(Content, [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+		    Headers = Table.PromoteHeaders(Parsed, [PromoteAllScalars = true]),
+		    Selected = Table.SelectColumns(Headers, List.Transform(columns, each _{0})),
+		    Nulls = Table.ReplaceValue(Selected, "", null, Replacer.ReplaceValue, Table.ColumnNames(Selected)),
+		    Typed = Table.TransformColumnTypes(Nulls, List.Transform(columns, each {_{0}, _{2}}), "en-US"),
+		    Renamed = Table.RenameColumns(Typed, List.Transform(List.Select(columns, each _{0} <> _{1}), each {_{0}, _{1}})),
+		    Cents = Table.TransformColumns(Renamed, List.Transform(moneyColumns,
+		        (column) => {column, (amount) => if amount = null then null else Int64.From(amount * 100), Int64.Type}))
+		in
+		    Cents
+
+expression SampleStart = %DATE_START%
+
+expression SampleEnd = %DATE_END%
+
+expression dim_date_import =
+		let
+		    Dates = List.Dates(SampleStart, Duration.Days(SampleEnd - SampleStart) + 1, #duration(1, 0, 0, 0)),
+		    Calendar = Table.TransformColumnTypes(Table.FromList(Dates, Splitter.SplitByNothing(), {"date"}), {{"date", type date}}),
+		    Years = Table.AddColumn(Calendar, "year", each Date.Year([date]), Int64.Type),
+		    Labels = Table.AddColumn(Years, "month_label", each Date.ToText([date], [Format = "yyyy-MM", Culture = "en-US"]), type text),
+		    Sort = Table.AddColumn(Labels, "month_sort", each [year] * 100 + Date.Month([date]), Int64.Type)
+		in
+		    Sort
+
+expression dim_month_import =
+		Table.RenameColumns(Table.SelectRows(dim_date_import, each Date.Day([date]) = 1), {{"date", "month"}})
+
+expression dim_client_import = customers_source
+
+expression dim_account_import =
+		let
+		    Scope = Table.AddColumn(accounts_source, "scope", each if [brand] = "SkyLink" then "SkyLink" else [tier], type text),
+		    Status = Table.AddColumn(Scope, "status", each if [live_date] > SampleEnd then "Scheduled"
+		        else if [archive_date] <> null and [archive_date] <= SampleEnd then "Archived" else "Live", type text)
+		in
+		    Status
+
+expression dim_product_import = products_source
+
+expression dim_risk_book_import = #table(type table [book_id = text, book = text, book_type = text], %RISK_BOOKS%)
+
+expression fact_product_daily_import = product_trading_by_day_source
+
+expression fact_account_daily_import =
+		let
+		    Fields = {"volume", "commission_cents", "spread_cents", "cost_cents", "pnl_cents"},
+		    Rollup = Table.Group(fact_product_daily_import, {"date", "account_id"},
+		        List.Transform(Fields, (column) => {column, (rows) => List.Sum(Table.Column(rows, column)), Int64.Type})),
+		    Joined = Table.NestedJoin(account_balances_by_day_source, {"date", "account_id"}, Rollup, {"date", "account_id"}, "trading", JoinKind.LeftOuter),
+		    Expanded = Table.ExpandTableColumn(Joined, "trading", Fields),
+		    Filled = Table.ReplaceValue(Expanded, null, 0, Replacer.ReplaceValue, Fields),
+		    Typed = Table.TransformColumnTypes(Filled, List.Transform(Fields, each {_, Int64.Type}), "en-US")
+		in
+		    Typed
+
+expression fact_risk_daily_import =
+		let
+		    Joined = Table.NestedJoin(risk_book_by_day_source, {"book"}, dim_risk_book_import, {"book"}, "lookup", JoinKind.LeftOuter),
+		    Expanded = Table.ExpandTableColumn(Joined, "lookup", {"book_id"})
+		in
+		    Table.RemoveColumns(Expanded, {"book"})
+
+expression billing_override_import = billing_exceptions_source
+
+expression fact_billing_import = Table.RemoveColumns(monthly_billing_source, {"client_name"})
+
+expression PeriodOrder =
+		Table.TransformColumnTypes(#table({"period_id", "period", "sort"}, %OKR_PERIODS%), {{"period_id", type text}, {"period", type text}, {"sort", Int64.Type}})
+
+expression MetricOrder =
+		Table.TransformColumnTypes(#table({"metric", "metric_label", "sort"}, %OKR_METRICS%), {{"metric", type text}, {"metric_label", type text}, {"sort", Int64.Type}})
+
+expression okr_period_import =
+		let
+		    Periods = Table.Distinct(Table.SelectColumns(performance_targets_source, {"period", "period_start", "period_end"})),
+		    Joined = Table.NestedJoin(Periods, {"period"}, PeriodOrder, {"period"}, "lookup", JoinKind.LeftOuter)
+		in
+		    Table.ExpandTableColumn(Joined, "lookup", {"period_id", "sort"})
+
+expression okr_target_import =
+		let
+		    Targets = Table.SelectColumns(performance_targets_source, {"period", "metric_label", "target"}),
+		    Periods = Table.NestedJoin(Targets, {"period"}, PeriodOrder, {"period"}, "period_lookup", JoinKind.LeftOuter),
+		    PeriodKeys = Table.ExpandTableColumn(Periods, "period_lookup", {"period_id"}),
+		    Metrics = Table.NestedJoin(PeriodKeys, {"metric_label"}, MetricOrder, {"metric_label"}, "metric_lookup", JoinKind.LeftOuter),
+		    MetricKeys = Table.ExpandTableColumn(Metrics, "metric_lookup", {"metric", "sort"})
+		in
+		    Table.RemoveColumns(MetricKeys, {"period"})

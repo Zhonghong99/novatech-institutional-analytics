@@ -1,4 +1,4 @@
-product_id,product,product_type
+product_id,product_name,product_category
 P01,Currency Streaming,FX
 P02,Currency Forwards,FX
 P03,Equity Routing,Equity

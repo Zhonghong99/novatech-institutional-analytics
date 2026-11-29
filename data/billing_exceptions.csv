@@ -1,0 +1,3 @@
+billing_month,account_id,exception_type,replacement_fee_threshold_usd
+2025-05-01,AC-001-1,Waived,0.00
+2026-09-01,AC-004-1,Custom Floor,12500.00

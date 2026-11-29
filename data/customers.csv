@@ -1,0 +1,23 @@
+customer_id,customer_name,customer_type,country_code,customer_since
+CL-001,Customer 01,Proprietary Firm,SG,2024-11-16
+CL-002,Customer 02,Hedge Fund,AU,2024-11-20
+CL-003,Customer 03,Asset Manager,GB,2024-11-24
+CL-004,Customer 04,Proprietary Firm,CA,2024-11-28
+CL-005,Customer 05,Hedge Fund,MY,2024-12-02
+CL-006,Customer 06,Asset Manager,SG,2024-12-06
+CL-007,Customer 07,Proprietary Firm,AU,2024-12-10
+CL-008,Customer 08,Hedge Fund,GB,2024-12-14
+CL-009,Customer 09,Asset Manager,CA,2025-02-10
+CL-010,Customer 10,Proprietary Firm,MY,2025-03-22
+CL-011,Customer 11,Hedge Fund,SG,2025-05-01
+CL-012,Customer 12,Asset Manager,AU,2025-06-10
+CL-013,Customer 13,Proprietary Firm,GB,2025-07-20
+CL-014,Customer 14,Hedge Fund,CA,2025-08-29
+CL-015,Customer 15,Asset Manager,MY,2025-10-08
+CL-016,Customer 16,Proprietary Firm,SG,2025-11-17
+CL-017,Customer 17,Hedge Fund,AU,2025-12-27
+CL-018,Customer 18,Asset Manager,GB,2026-02-05
+CL-019,Customer 19,Proprietary Firm,CA,2026-03-17
+CL-020,Customer 20,Hedge Fund,MY,2026-04-26
+CL-021,Customer 21,Asset Manager,SG,2026-06-05
+CL-022,Customer 22,Proprietary Firm,AU,2026-07-15

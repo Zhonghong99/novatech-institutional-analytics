@@ -1,10 +1,11 @@
 """Validate the checked-in CSVs with an independent SQLite calculation."""
 from __future__ import annotations
 
-import csv
+import hashlib
 import sqlite3
 import sys
 import tempfile
+from collections import defaultdict
 import unittest
 from datetime import date, timedelta
 from pathlib import Path
@@ -12,24 +13,87 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from generate_data import END, KEYS, SCHEMA, START, generate, write_csv
+from data_files import PUBLIC_FILES, read_public_rows, write_public_csv
+from generate_data import (ECONOMICS, END, KEYS, METRICS, PERIODS, SCHEMA, START, days, generate, make_billing, write_csv)
 
 SCOPE = "('Prime', 'Core')"
 
 
+def public_tables(directory):
+    """Load the actual release CSVs for the independent SQL assertions."""
+    data = {}
+    for filename, (table, _) in PUBLIC_FILES.items():
+        data[table] = read_public_rows(directory, filename)
+
+    data["dim_date"] = [dict(date=day, year=day.year, month_label=day.isoformat()[:7],
+                            month_sort=day.year * 100 + day.month) for day in days(START, END)]
+    data["dim_month"] = [dict(month=row["date"], year=row["year"], month_label=row["month_label"],
+                             month_sort=row["month_sort"]) for row in data["dim_date"] if row["date"].day == 1]
+    for row in data["dim_account"]:
+        row["scope"] = "SkyLink" if row["brand"] == "SkyLink" else row["tier"]
+        if row["live_date"] > END:
+            row["status"] = "Scheduled"
+        elif row["archive_date"] and row["archive_date"] <= END:
+            row["status"] = "Archived"
+        else:
+            row["status"] = "Live"
+
+    product_totals = defaultdict(lambda: dict.fromkeys(ECONOMICS, 0))
+    for row in data["fact_product_daily"]:
+        totals = product_totals[row["date"], row["account_id"]]
+        for name in ECONOMICS:
+            totals[name] += row[name]
+    for row in data["fact_account_daily"]:
+        row.update(product_totals[row["date"], row["account_id"]])
+
+    # Codes in the model link descriptive CSV labels to stable model keys.
+    data["dim_risk_book"] = [
+        {"book_id": "RB1", "book": "Client Offsets", "book_type": "Client"},
+        {"book_id": "RB2", "book": "Systematic Hedge", "book_type": "Automated"},
+        {"book_id": "RB3", "book": "Discretionary Hedge", "book_type": "Manual"},
+    ]
+    books = {row["book"]: row["book_id"] for row in data["dim_risk_book"]}
+    for row in data["fact_risk_daily"]:
+        row["book_id"] = books[row.pop("book")]
+
+    periods = {label: (code, order) for code, label, order, *_ in PERIODS}
+    metrics = {label: (code, order) for order, (code, label) in enumerate(METRICS, 1)}
+    data["okr_period"] = []
+    seen = set()
+    for row in data["okr_target"]:
+        period = row.pop("period")
+        start, end = row.pop("period_start"), row.pop("period_end")
+        row["period_id"], order = periods[period]
+        row["metric"], row["sort"] = metrics[row["metric_label"]]
+        if (period, start, end) not in seen:
+            seen.add((period, start, end))
+            data["okr_period"].append(dict(period_id=row["period_id"], period=period, sort=order,
+                                           period_start=start, period_end=end))
+
+    accounts = {row["account_id"]: row["client_id"] for row in data["dim_account"]}
+    clients = {row["client_id"]: row["client"] for row in data["dim_client"]}
+    ledger, _ = make_billing(data["dim_account"], data["fact_account_daily"],
+                             [row["month"] for row in data["dim_month"]])
+    audit_rows = {(row["month"], row["account_id"]): row for row in ledger}
+    for row in data["fact_billing"]:
+        if row.pop("client_name") != clients[accounts[row["account_id"]]]:
+            raise ValueError("Billing customer name does not match its account")
+        audit = audit_rows[row["month"], row["account_id"]]
+        for name in ("eligible_days", "fee_owner", "prorated_floor_cents", "override_type"):
+            row[name] = audit[name]
+    return data
+
+
 def database():
     db = sqlite3.connect(":memory:")
+    sources = public_tables(ROOT / "data")
     for name, fields in SCHEMA.items():
         definitions = ", ".join(f"{field} {'INTEGER' if kind == 'int' else 'TEXT'}" for field, kind in fields.items())
         db.execute(f"CREATE TABLE {name} ({definitions})")
-        with (ROOT / "data" / f"{name}.csv").open(newline="", encoding="utf-8") as file:
-            reader = csv.DictReader(file)
-            if tuple(reader.fieldnames) != tuple(fields):
-                raise AssertionError(f"Unexpected columns in {name}: {reader.fieldnames}")
-            values = ([row[field] or None for field in fields] for row in reader)
-            db.executemany(f"INSERT INTO {name} VALUES ({','.join('?' for _ in fields)})", values)
+        rows = ([value.isoformat() if isinstance(value := row[field], date) else value for field in fields]
+                for row in sources[name])
+        db.executemany(f"INSERT INTO {name} VALUES ({','.join('?' for _ in fields)})", rows)
     return db
-
 
 def active_clients(db, snapshot):
     return db.execute(f"""
@@ -75,14 +139,41 @@ class DataTests(unittest.TestCase):
         self.assertIsNone(self.row(sql))
 
     def test_seed_reproduces_every_committed_csv(self):
+        expected = {f"{name}.csv" for name in PUBLIC_FILES}
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp)
-            write_csv(output, generate())
-            self.assertEqual(set(output.glob("*.csv")), {output / f"{name}.csv" for name in SCHEMA})
-            for name in SCHEMA:
-                file = f"{name}.csv"
-                with self.subTest(table=name):
+            write_public_csv(output, generate())
+            self.assertEqual({file.name for file in output.glob("*.csv")}, expected)
+            self.assertEqual({file.name for file in (ROOT / "data").glob("*.csv")}, expected)
+            for file in expected:
+                with self.subTest(file=file):
                     self.assertEqual((output / file).read_bytes(), (ROOT / "data" / file).read_bytes())
+
+    def test_public_tables_preserve_the_v1_financial_facts(self):
+        previous = {
+            "fact_account_daily": "e18bc0545e488ad93c98d665ffd90d94fc99f94e",
+            "fact_product_daily": "2a85c00609095ff0f1d0d961c33262c9fd087f2a",
+            "fact_risk_daily": "687e72b9b8dab7d57501a07ec382e5f6da8126a0",
+            "fact_billing": "8d6543a15c8a886b3dc27c67c60dcaea78527d56",
+            "billing_override": "93bf928c79f14c6a9501e097ae640673c94bcdbd",
+        }
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp)
+            write_csv(output, public_tables(ROOT / "data"))
+            for name, expected in previous.items():
+                with self.subTest(table=name):
+                    data = (output / f"{name}.csv").read_bytes()
+                    self.assertEqual(hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest(), expected)
+
+    def test_customer_example_reconciles_across_its_accounts(self):
+        self.assertEqual(
+            self.row("""
+                SELECT COUNT(*), SUM(b.pnl_cents), SUM(b.billed_pnl_cents)
+                FROM fact_billing b JOIN dim_account a USING(account_id)
+                WHERE a.client_id = 'CL-015' AND b.month = '2026-05-01'
+            """),
+            (2, 43375, -1131),
+        )
 
     def test_every_key_is_unique_and_nonnull(self):
         for table, fields in KEYS.items():

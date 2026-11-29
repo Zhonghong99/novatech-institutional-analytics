@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TD
-    Gen["Seeded Python generator"] --> CSV["13 synthetic CSVs"]
+    Gen["Seeded Python generator"] --> CSV["Nine synthetic CSVs"]
     CSV --> QA["SQLite and fixture tests"]
     CSV --> M["Typed Power Query imports"]
     M --> T["Shared TMDL semantic model"]
@@ -26,7 +26,7 @@ All 13 relationships are active, many-to-one from fact or child to the dimension
 
 Date is a contiguous daily dimension with a designated date key. Billing Month is a separate conformed calendar at month grain. This keeps a daily date range from partially cutting an invoice. The OKR period is disconnected from operational dates. Each OKR actual applies the selected start and end dates in DAX, then evaluates core measures. The Measures table centralizes reusable DAX definitions.
 
-The CSVs are UTF-8 with fixed column types. The Power BI builder creates gzip/base64 copies of those exact bytes in the Power Query expressions. The committed semantic model therefore opens with its portable sample and can also load the same typed fields from a local `DataFolder`.
+The nine public CSVs use descriptive headings and display money in USD. Power Query maps those headings to the existing model fields, converts money to integer cents, generates the calendar tables and groups product trading by account and day. Monthly fee audit calculations are available in the generator's separate audit export. The builder embeds gzip/base64 copies of the public CSVs. The same queries load a local `DataFolder` containing the nine files.
 
 ## Technical challenges
 

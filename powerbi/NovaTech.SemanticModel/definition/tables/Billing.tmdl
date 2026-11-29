@@ -13,16 +13,6 @@ table 'Billing'
 		summarizeBy: none
 		isHidden
 
-	column 'eligible_days'
-		dataType: int64
-		sourceColumn: eligible_days
-		summarizeBy: none
-
-	column 'fee_owner'
-		dataType: int64
-		sourceColumn: fee_owner
-		summarizeBy: none
-
 	column 'volume'
 		dataType: int64
 		sourceColumn: volume
@@ -36,11 +26,6 @@ table 'Billing'
 	column 'pnl_cents'
 		dataType: int64
 		sourceColumn: pnl_cents
-		summarizeBy: none
-
-	column 'prorated_floor_cents'
-		dataType: int64
-		sourceColumn: prorated_floor_cents
 		summarizeBy: none
 
 	column 'minimum_fee_cents'
@@ -61,11 +46,6 @@ table 'Billing'
 	column 'billed_pnl_cents'
 		dataType: int64
 		sourceColumn: billed_pnl_cents
-		summarizeBy: none
-
-	column 'override_type'
-		dataType: string
-		sourceColumn: override_type
 		summarizeBy: none
 
 	partition 'Billing' = m

@@ -1,164 +1,89 @@
 # Data dictionary
 
-CSVs use UTF-8, ISO 8601 dates and whole-number money storage in USD cents. Empty cells represent null. Keys shown together form a composite primary key.
+The [data guide](../data/README.md) explains which file to open for each question. The **row** column below tells you what each record describes. Amounts ending in `_usd` are dollars. The model converts priced amounts to integer cents for reconciliation.
 
-| CSV | Semantic table | Grain | Primary key |
-| --- | --- | --- | --- |
-| `dim_date.csv` | Date | One row per calendar date | `date` |
-| `dim_month.csv` | Billing Month | One row per calendar month | `month` |
-| `dim_client.csv` | Client | One row per institution | `client_id` |
-| `dim_account.csv` | Account | One row per account | `account_id` |
-| `dim_product.csv` | Product | One row per product | `product_id` |
-| `dim_risk_book.csv` | Risk Book | One row per risk book | `book_id` |
-| `fact_product_daily.csv` | Product Daily | One row per date, account and traded product | `date`, `account_id`, `product_id` |
-| `fact_account_daily.csv` | Account Daily | One row per open account and calendar date | `date`, `account_id` |
-| `fact_risk_daily.csv` | Risk Daily | One row per date and simulated risk book | `date`, `book_id` |
-| `billing_override.csv` | Billing Override | One row per recorded owner-account and month exception | `month`, `account_id` |
-| `fact_billing.csv` | Billing | One row per eligible account and billable month | `month`, `account_id` |
-| `okr_period.csv` | OKR Period | One row per named horizon | `period_id` |
-| `okr_target.csv` | OKR Target | One row per OKR period and metric | `period_id`, `metric` |
+| File | Meaning of one row | Unique key |
+| --- | --- | --- |
+| `customers.csv` | One customer | `customer_id` |
+| `accounts.csv` | One account | `account_id` |
+| `products.csv` | One product | `product_id` |
+| `account_balances_by_day.csv` | One open account on one day | `date` and `account_id` |
+| `product_trading_by_day.csv` | One product traded on one account on one day | `date`, `account_id`, `product_id` |
+| `monthly_billing.csv` | One eligible account for one month | `billing_month` and `account_id` |
+| `billing_exceptions.csv` | One fee threshold exception for an account and month | `billing_month` and `account_id` |
+| `risk_book_by_day.csv` | One risk activity on one day | `date` and `risk_activity` |
+| `performance_targets.csv` | One goal for one target period | `target_period` and `what_we_measure` |
 
-## `dim_date.csv`
+## Customers, accounts and products
 
-| Field | Type | Nullable | Definition |
-| --- | --- | --- | --- |
-| `date` | Date | No | Calendar date |
-| `year` | 64-bit integer | No | Calendar year |
-| `month_label` | Text | No | Sortable YYYY-MM display label |
-| `month_sort` | 64-bit integer | No | Chronological sort key in YYYYMM form |
+| File | Field | Meaning |
+| --- | --- | --- |
+| `customers` | `customer_id` | Stable code used to find the same customer in other tables |
+| `customers` | `customer_name` | Display name, such as Customer 15 |
+| `customers` | `customer_type` | What kind of financial business the customer operates |
+| `customers` | `country_code` | Two-letter country code for the customer's home office |
+| `customers` | `customer_since` | When the company started working with the customer |
+| `accounts` | `account_id` | Stable code used to find this account in the billing, trading and balance files |
+| `accounts` | `account_name` | Display name of the account |
+| `accounts` | `customer_id` | The customer who owns this account |
+| `accounts` | `business_unit` | The NovaTech entity or partner through which the account operates |
+| `accounts` | `pricing_plan` | Which fictional contract applies. See [pricing rules](business-rules.md#scope-and-operating-profitability). |
+| `accounts` | `service_option` | Managed service or self-service |
+| `accounts` | `support_team` | Which operations team looks after this account |
+| `accounts` | `opening_date` | First day the account was open |
+| `accounts` | `closing_date` | First day the account was closed. Blank if no closing date is recorded. |
+| `products` | `product_id` | Stable code used to look up a traded product |
+| `products` | `product_name` | Name of the product |
+| `products` | `product_category` | A broader group, such as FX or Commodity |
 
-## `dim_month.csv`
+## Daily balances, trading and risk
 
-| Field | Type | Nullable | Definition |
-| --- | --- | --- | --- |
-| `month` | Date | No | First calendar day of the billing month |
-| `year` | 64-bit integer | No | Calendar year |
-| `month_label` | Text | No | Sortable YYYY-MM display label |
-| `month_sort` | 64-bit integer | No | Chronological sort key in YYYYMM form |
+| File | Field | Meaning |
+| --- | --- | --- |
+| All three daily files | `date` | Calendar day the row describes |
+| Balances and trading | `account_id` | Account to which the balance or the trade belongs |
+| `account_balances_by_day` | `closing_balance_usd` | Amount left in the account at the end of that day. Use the last date's balance for a month-end total. |
+| `account_balances_by_day` | `deposits_usd` | Money added that day |
+| `account_balances_by_day` | `withdrawals_usd` | Money removed that day, shown as a positive number |
+| `product_trading_by_day` | `product_id` | Product the account traded |
+| Trading and risk | `trading_amount_usd` | Total face value of trading on that day |
+| `product_trading_by_day` | `commission_earned_usd` | Commission NovaTech earned from that trading |
+| `product_trading_by_day` | `price_difference_earned_usd` | Simulated amount NovaTech earned from the trading price difference |
+| `product_trading_by_day` | `service_cost_usd` | Simulated service cost NovaTech incurred |
+| `product_trading_by_day` | `operating_profit_usd` | Commission plus the amount earned from the price difference, less service costs |
+| `risk_book_by_day` | `risk_activity` | The category of separate company risk operations |
+| `risk_book_by_day` | `profit_or_loss_usd` | Earnings or losses from that risk activity that day |
+| `risk_book_by_day` | `positions_still_open_usd` | Face value of positions left open at the end of the day |
 
-## `dim_client.csv`
+## Monthly billing and exceptions
 
-| Field | Type | Nullable | Definition |
-| --- | --- | --- | --- |
-| `client_id` | Text | No | Synthetic stable institution key |
-| `client` | Text | No | Display name of the fictional institution |
-| `client_type` | Text | No | Synthetic institutional segment |
-| `country` | Text | No | Illustrative country code |
-| `onboard_date` | Date | No | Date the institution first enters the portfolio |
+| Field | Meaning |
+| --- | --- |
+| `billing_month` | The month billed, stored as its first date |
+| `account_id` | The account the bill or exception belongs to |
+| `customer_name` | The customer who owns that account |
+| `profit_before_adjustments_usd` | Operating profit from that account for the month |
+| `extra_fee_charged_usd` | Extra fee charged when commission falls short of the amount agreed for that month |
+| `trading_rebate_usd` | Money returned to qualifying high-volume accounts |
+| `partner_credit_usd` | Credit against the monthly bill for eligible Managed accounts |
+| `profit_after_adjustments_usd` | Operating profit plus the extra fee, minus the rebate and the credit |
+| `trading_amount_usd` | Total face value of the account's trading for the month |
+| `commission_earned_usd` | All commission earned from the account that month |
+| `exception_type` | Whether the usual threshold was waived or replaced. This appears in the exceptions file. |
+| `replacement_fee_threshold_usd` | The replacement full-month threshold. Waived thresholds are $0. |
 
-## `dim_account.csv`
+### Billing audit fields
 
-| Field | Type | Nullable | Definition |
-| --- | --- | --- | --- |
-| `account_id` | Text | No | Synthetic stable account key |
-| `account` | Text | No | Unique account display name |
-| `client_id` | Text | No | Synthetic stable institution key. Foreign key to `dim_client.client_id` |
-| `brand` | Text | No | Fictional operating entity |
-| `tier` | Text | No | Prime, Core or Refer contract tier |
-| `scope` | Text | No | Prime, Core, Refer or SkyLink reporting classification |
-| `service_model` | Text | No | Managed or Self-Service |
-| `owner` | Text | No | Fictional operations pod |
-| `live_date` | Date | No | First open date, inclusive |
-| `archive_date` | Date | Yes | First closed date, exclusive. Empty for accounts without an archive event |
-| `status` | Text | No | Status at the data cutoff |
+The detailed billing export records the number of days an account qualified (`eligible_days`), which account handled the one minimum fee for the customer that month (`fee_owner`), and the fee threshold after adjusting for open days (`prorated_floor_cents`). The [original audit data dictionary](audit-data-dictionary.md) lists these fields and the export command. The [business rules](business-rules.md#billing) show the calculation.
 
-## `dim_product.csv`
+## Performance targets
 
-| Field | Type | Nullable | Definition |
-| --- | --- | --- | --- |
-| `product_id` | Text | No | Synthetic stable product key |
-| `product` | Text | No | Fictional product label |
-| `product_type` | Text | No | Product grouping |
+| Field | Meaning |
+| --- | --- |
+| `target_period` | Target window label, such as 6 Months |
+| `start_date` | First day counted towards that target |
+| `end_date` | Last day counted towards that target |
+| `what_we_measure` | What is being measured |
+| `target_value` | Goal in that metric's usual unit. Blank means the result is tracked without a goal. |
 
-## `dim_risk_book.csv`
-
-| Field | Type | Nullable | Definition |
-| --- | --- | --- | --- |
-| `book_id` | Text | No | Synthetic stable risk-book key |
-| `book` | Text | No | Fictional risk-book label |
-| `book_type` | Text | No | Client, Automated or Manual risk activity |
-
-## `fact_product_daily.csv`
-
-| Field | Type | Nullable | Definition |
-| --- | --- | --- | --- |
-| `date` | Date | No | Calendar date. Foreign key to `dim_date.date` |
-| `account_id` | Text | No | Synthetic stable account key. Foreign key to `dim_account.account_id` |
-| `product_id` | Text | No | Synthetic stable product key. Foreign key to `dim_product.product_id` |
-| `volume` | 64-bit integer | No | Traded notional in whole USD |
-| `commission_cents` | 64-bit integer | No | Commission in USD cents |
-| `spread_cents` | 64-bit integer | No | Spread contribution in USD cents |
-| `cost_cents` | 64-bit integer | No | Servicing costs in USD cents |
-| `pnl_cents` | 64-bit integer | No | Operating contribution in USD cents, or standalone risk PnL on Risk Daily |
-
-## `fact_account_daily.csv`
-
-| Field | Type | Nullable | Definition |
-| --- | --- | --- | --- |
-| `date` | Date | No | Calendar date. Foreign key to `dim_date.date` |
-| `account_id` | Text | No | Synthetic stable account key. Foreign key to `dim_account.account_id` |
-| `volume` | 64-bit integer | No | Traded notional in whole USD |
-| `commission_cents` | 64-bit integer | No | Commission in USD cents |
-| `spread_cents` | 64-bit integer | No | Spread contribution in USD cents |
-| `cost_cents` | 64-bit integer | No | Servicing costs in USD cents |
-| `pnl_cents` | 64-bit integer | No | Operating contribution in USD cents, or standalone risk PnL on Risk Daily |
-| `equity_cents` | 64-bit integer | No | End-of-day closing equity in USD cents |
-| `deposit_cents` | 64-bit integer | No | Gross cash in during the day in USD cents |
-| `withdrawal_cents` | 64-bit integer | No | Gross cash out during the day in USD cents |
-
-## `fact_risk_daily.csv`
-
-| Field | Type | Nullable | Definition |
-| --- | --- | --- | --- |
-| `date` | Date | No | Calendar date. Foreign key to `dim_date.date` |
-| `book_id` | Text | No | Synthetic stable risk-book key. Foreign key to `dim_risk_book.book_id` |
-| `volume` | 64-bit integer | No | Traded notional in whole USD |
-| `pnl_cents` | 64-bit integer | No | Operating contribution in USD cents, or standalone risk PnL on Risk Daily |
-| `eod_open_notional` | 64-bit integer | No | End-of-day open risk-book notional in whole USD |
-
-## `billing_override.csv`
-
-| Field | Type | Nullable | Definition |
-| --- | --- | --- | --- |
-| `month` | Date | No | First calendar day of the billing month. Foreign key to `dim_month.month` |
-| `account_id` | Text | No | Synthetic stable account key. Foreign key to `dim_account.account_id` |
-| `override_type` | Text | No | Waived or Custom Floor on the override table. Standard is also possible on the billing fact |
-| `override_floor_cents` | 64-bit integer | No | Override amount before proration in USD cents. Waivers use zero |
-
-## `fact_billing.csv`
-
-| Field | Type | Nullable | Definition |
-| --- | --- | --- | --- |
-| `month` | Date | No | First calendar day of the billing month. Foreign key to `dim_month.month` |
-| `account_id` | Text | No | Synthetic stable account key. Foreign key to `dim_account.account_id` |
-| `eligible_days` | 64-bit integer | No | Count of account-open calendar days in the billing month |
-| `fee_owner` | 64-bit integer | No | One for the client-month floor owner and zero for other eligible accounts |
-| `volume` | 64-bit integer | No | Traded notional in whole USD |
-| `commission_cents` | 64-bit integer | No | Commission in USD cents |
-| `pnl_cents` | 64-bit integer | No | Operating contribution in USD cents, or standalone risk PnL on Risk Daily |
-| `prorated_floor_cents` | 64-bit integer | No | Prorated floor in USD cents, after an override and ownership rules |
-| `minimum_fee_cents` | 64-bit integer | No | Positive fee shortfall in USD cents |
-| `volume_rebate_cents` | 64-bit integer | No | Marginal volume rebate in USD cents |
-| `partner_credit_cents` | 64-bit integer | No | Synthetic partner credit in USD cents |
-| `billed_pnl_cents` | 64-bit integer | No | Operating contribution plus minimum fee less credits, in USD cents |
-| `override_type` | Text | No | Waived or Custom Floor on the override table. Standard is also possible on the billing fact |
-
-## `okr_period.csv`
-
-| Field | Type | Nullable | Definition |
-| --- | --- | --- | --- |
-| `period_id` | Text | No | Synthetic 6M, 12M or 18M period key |
-| `period` | Text | No | Horizon display label |
-| `sort` | 64-bit integer | No | Display sort order |
-| `period_start` | Date | No | First included calendar date for period actuals |
-| `period_end` | Date | No | Last included date for period actuals |
-
-## `okr_target.csv`
-
-| Field | Type | Nullable | Definition |
-| --- | --- | --- | --- |
-| `period_id` | Text | No | Synthetic 6M, 12M or 18M period key. Foreign key to `okr_period.period_id` |
-| `metric` | Text | No | Stable key result identifier |
-| `metric_label` | Text | No | Display name of key result |
-| `target` | 64-bit integer | Yes | Target in metric-native units. Empty for the informational onboarding KPI |
-| `sort` | 64-bit integer | No | Display sort order |
+Power BI rebuilds the daily and monthly calendars, account reporting group and status, and the account-level trading subtotals. See [architecture](architecture.md) for the import and relationship details.

@@ -14,6 +14,10 @@ NovaTech Solutions provides trading infrastructure to institutional clients. Lea
 | Operations | Inspect account ownership, service models, product mix and independent risk-book results |
 | Hiring teams and freelance clients | Review the semantic model, reconciliation process, report UX and reproducibility |
 
+## Reading the portfolio for the first time
+
+A reader from any profession should be able to explain the business problem, read the Customer 15 example, and open one CSV in Excel without studying the model first. Public file and field names use ordinary words for money earned, money paid out, account balances and monthly adjustments. The technical documentation supports readers who want to reproduce the result.
+
 ## Success criteria
 
 Review an institution from company totals down to account and product. Keep the company scope fixed in the primary KPI, even when exploring other brands. Explain billed PnL from its components and produce repeatable reconciliation results from a fresh clone. The main and operations reports should resolve to the same semantic-model source folder.

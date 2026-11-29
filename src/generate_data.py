@@ -43,6 +43,11 @@ PRODUCTS = (
     ("P03", "Equity Routing", "Equity"), ("P04", "Index Basket", "Equity"),
     ("P05", "Metals Clearing", "Commodity"), ("P06", "Digital Asset Routing", "Digital Assets"),
 )
+RISK_BOOKS = (
+    ("RB1", "Client Offsets", "Client"),
+    ("RB2", "Systematic Hedge", "Automated"),
+    ("RB3", "Discretionary Hedge", "Manual"),
+)
 METRICS = (("PNL", "Net Company PnL"), ("ADV", "Average Daily Volume"), ("ACTIVE", "Active Clients"),
            ("MDPM", "Managed DPM"), ("RDPM", "Risk Book DPM"), ("ONBOARD", "All-Time Onboarded"))
 PERIODS = (
@@ -181,11 +186,9 @@ def generate(seed=SEED):
     clients, accounts = make_accounts()
     account_rows, product_rows = make_activity(accounts, rng)
     billing, overrides = make_billing(accounts, account_rows, [row["month"] for row in month_rows])
-    risk_books = [("RB1", "Client Offsets", "Client"), ("RB2", "Systematic Hedge", "Automated"),
-                  ("RB3", "Discretionary Hedge", "Manual")]
     risk_rows = []
     for day in days(START, END):
-        for book_id, _, _ in risk_books:
+        for book_id, _, _ in RISK_BOOKS:
             volume = rng.randint(5, 200) * 100_000 if day.weekday() < 5 else 0
             pnl = volume * rng.randint(-32, 55) // 10_000
             risk_rows.append(dict(date=day, book_id=book_id, volume=volume, pnl_cents=pnl,
@@ -193,7 +196,7 @@ def generate(seed=SEED):
     return {
         "dim_date": calendar, "dim_month": month_rows, "dim_client": clients, "dim_account": accounts,
         "dim_product": [dict(zip(SCHEMA["dim_product"], row)) for row in PRODUCTS],
-        "dim_risk_book": [dict(zip(SCHEMA["dim_risk_book"], row)) for row in risk_books],
+        "dim_risk_book": [dict(zip(SCHEMA["dim_risk_book"], row)) for row in RISK_BOOKS],
         "fact_product_daily": product_rows, "fact_account_daily": account_rows, "fact_risk_daily": risk_rows,
         "billing_override": overrides, "fact_billing": billing,
         "okr_period": [dict(zip(SCHEMA["okr_period"], row[:5])) for row in PERIODS],
@@ -213,11 +216,18 @@ def write_csv(output, tables):
 
 
 if __name__ == "__main__":
+    from data_files import PUBLIC_FILES, write_public_csv
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "data")
     parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--audit-out", type=Path, help="Optional detailed audit CSVs in a separate folder")
     args = parser.parse_args()
+    if args.audit_out and args.audit_out.resolve() == args.out.resolve():
+        parser.error("--audit-out must be a separate folder from --out")
     tables = generate(args.seed)
-    write_csv(args.out, tables)
-    for name, rows in tables.items():
-        print(f"{name}: {len(rows):,}")
+    write_public_csv(args.out, tables)
+    if args.audit_out:
+        write_csv(args.audit_out, tables)
+    for filename, (table, _) in PUBLIC_FILES.items():
+        print(f"{filename}.csv: {len(tables[table]):,}")
