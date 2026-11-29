@@ -1,0 +1,19 @@
+period_id,metric,metric_label,target,sort
+6M,PNL,Net Company PnL,330000,1
+6M,ADV,Average Daily Volume,180000000,2
+6M,ACTIVE,Active Clients,12,3
+6M,MDPM,Managed DPM,17,4
+6M,RDPM,Risk Book DPM,22,5
+6M,ONBOARD,All-Time Onboarded,,6
+12M,PNL,Net Company PnL,880000,1
+12M,ADV,Average Daily Volume,195000000,2
+12M,ACTIVE,Active Clients,17,3
+12M,MDPM,Managed DPM,18,4
+12M,RDPM,Risk Book DPM,24,5
+12M,ONBOARD,All-Time Onboarded,,6
+18M,PNL,Net Company PnL,1700000,1
+18M,ADV,Average Daily Volume,215000000,2
+18M,ACTIVE,Active Clients,20,3
+18M,MDPM,Managed DPM,20,4
+18M,RDPM,Risk Book DPM,24,5
+18M,ONBOARD,All-Time Onboarded,,6

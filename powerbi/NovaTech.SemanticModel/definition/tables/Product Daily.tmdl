@@ -1,0 +1,49 @@
+table 'Product Daily'
+	isHidden
+
+	column 'Date'
+		dataType: dateTime
+		sourceColumn: date
+		summarizeBy: none
+		formatString: yyyy-MM-dd
+
+	column 'account_id'
+		dataType: string
+		sourceColumn: account_id
+		summarizeBy: none
+		isHidden
+
+	column 'product_id'
+		dataType: string
+		sourceColumn: product_id
+		summarizeBy: none
+		isHidden
+
+	column 'volume'
+		dataType: int64
+		sourceColumn: volume
+		summarizeBy: none
+
+	column 'commission_cents'
+		dataType: int64
+		sourceColumn: commission_cents
+		summarizeBy: none
+
+	column 'spread_cents'
+		dataType: int64
+		sourceColumn: spread_cents
+		summarizeBy: none
+
+	column 'cost_cents'
+		dataType: int64
+		sourceColumn: cost_cents
+		summarizeBy: none
+
+	column 'pnl_cents'
+		dataType: int64
+		sourceColumn: pnl_cents
+		summarizeBy: none
+
+	partition 'Product Daily' = m
+		mode: import
+		source = fact_product_daily_import

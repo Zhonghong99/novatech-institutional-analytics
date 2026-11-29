@@ -1,0 +1,37 @@
+EVALUATE
+ROW(
+    "Account Net Company PnL", ROUND([Net Company PnL], 2),
+    "Product Net Company PnL", ROUND([Product Net Company PnL], 2),
+    "Account minus product", ROUND([Net Company PnL] - [Product Net Company PnL], 2),
+    "Company Volume", [Company Volume],
+    "Equity at October 31, 2026",
+        ROUND(CALCULATE([EOD Equity], TREATAS({"Prime", "Core"}, 'Account'[Reporting Scope]),
+            'Date'[Date] = DATE(2026, 10, 31)), 2),
+    "Active Clients at October 31, 2026",
+        CALCULATE([Active Clients], 'Date'[Date] = DATE(2026, 10, 31)),
+    "October Company PnL",
+        ROUND(CALCULATE([Net Company PnL], 'Date'[Month] = "2026-10"), 2)
+)
+
+EVALUATE
+CALCULATETABLE(
+    ROW(
+        "Billing Operating PnL", ROUND([Billing Operating PnL], 2),
+        "Minimum Fee", ROUND([Minimum Fee], 2),
+        "Volume Rebate", ROUND([Volume Rebate], 2),
+        "Partner Credit", ROUND([Partner Credit], 2),
+        "Billed Client PnL", ROUND([Billed Client PnL], 2)
+    ),
+    'Billing Month'[Year] = 2026
+)
+
+EVALUATE
+SUMMARIZECOLUMNS(
+    'OKR Target'[Key Result],
+    TREATAS({"18 Months"}, 'OKR Period'[Period]),
+    "Actual", [OKR Actual],
+    "Target", [OKR Target Value],
+    "Raw Progress", [OKR Progress Raw],
+    "Grade", [OKR Grade],
+    "Status", [OKR Status]
+)

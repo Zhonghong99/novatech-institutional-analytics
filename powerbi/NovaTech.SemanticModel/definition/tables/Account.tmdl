@@ -1,0 +1,73 @@
+table 'Account'
+
+	hierarchy 'Account Classification'
+		level 'Reporting Scope'
+			column: 'Reporting Scope'
+		level Brand
+			column: Brand
+		level Account
+			column: Account
+
+	column 'account_id'
+		dataType: string
+		sourceColumn: account_id
+		summarizeBy: none
+		isKey
+		isHidden
+
+	column 'Account'
+		dataType: string
+		sourceColumn: account
+		summarizeBy: none
+
+	column 'client_id'
+		dataType: string
+		sourceColumn: client_id
+		summarizeBy: none
+		isHidden
+
+	column 'Brand'
+		dataType: string
+		sourceColumn: brand
+		summarizeBy: none
+
+	column 'Service Tier'
+		dataType: string
+		sourceColumn: tier
+		summarizeBy: none
+
+	column 'Reporting Scope'
+		dataType: string
+		sourceColumn: scope
+		summarizeBy: none
+
+	column 'Service Model'
+		dataType: string
+		sourceColumn: service_model
+		summarizeBy: none
+
+	column 'Operations Owner'
+		dataType: string
+		sourceColumn: owner
+		summarizeBy: none
+
+	column 'Live Date'
+		dataType: dateTime
+		sourceColumn: live_date
+		summarizeBy: none
+		formatString: yyyy-MM-dd
+
+	column 'Archive Date'
+		dataType: dateTime
+		sourceColumn: archive_date
+		summarizeBy: none
+		formatString: yyyy-MM-dd
+
+	column 'Account Status'
+		dataType: string
+		sourceColumn: status
+		summarizeBy: none
+
+	partition 'Account' = m
+		mode: import
+		source = dim_account_import

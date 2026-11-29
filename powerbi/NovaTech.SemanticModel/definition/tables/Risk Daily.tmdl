@@ -1,0 +1,33 @@
+table 'Risk Daily'
+	isHidden
+
+	column 'Date'
+		dataType: dateTime
+		sourceColumn: date
+		summarizeBy: none
+		formatString: yyyy-MM-dd
+
+	column 'book_id'
+		dataType: string
+		sourceColumn: book_id
+		summarizeBy: none
+		isHidden
+
+	column 'volume'
+		dataType: int64
+		sourceColumn: volume
+		summarizeBy: none
+
+	column 'pnl_cents'
+		dataType: int64
+		sourceColumn: pnl_cents
+		summarizeBy: none
+
+	column 'eod_open_notional'
+		dataType: int64
+		sourceColumn: eod_open_notional
+		summarizeBy: none
+
+	partition 'Risk Daily' = m
+		mode: import
+		source = fact_risk_daily_import

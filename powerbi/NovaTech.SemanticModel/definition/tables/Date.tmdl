@@ -1,0 +1,30 @@
+table 'Date'
+	dataCategory: Time
+
+	column 'Date'
+		dataType: dateTime
+		sourceColumn: date
+		summarizeBy: none
+		isKey
+		formatString: yyyy-MM-dd
+
+	column 'Year'
+		dataType: int64
+		sourceColumn: year
+		summarizeBy: none
+
+	column 'Month'
+		dataType: string
+		sourceColumn: month_label
+		summarizeBy: none
+		sortByColumn: 'Month Sort'
+
+	column 'Month Sort'
+		dataType: int64
+		sourceColumn: month_sort
+		summarizeBy: none
+		isHidden
+
+	partition 'Date' = m
+		mode: import
+		source = dim_date_import

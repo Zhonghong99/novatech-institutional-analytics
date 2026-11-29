@@ -1,0 +1,22 @@
+table 'Risk Book'
+
+	column 'book_id'
+		dataType: string
+		sourceColumn: book_id
+		summarizeBy: none
+		isKey
+		isHidden
+
+	column 'Risk Book'
+		dataType: string
+		sourceColumn: book
+		summarizeBy: none
+
+	column 'Book Type'
+		dataType: string
+		sourceColumn: book_type
+		summarizeBy: none
+
+	partition 'Risk Book' = m
+		mode: import
+		source = dim_risk_book_import

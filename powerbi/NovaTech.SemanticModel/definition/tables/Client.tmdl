@@ -1,0 +1,33 @@
+table 'Client'
+
+	column 'client_id'
+		dataType: string
+		sourceColumn: client_id
+		summarizeBy: none
+		isKey
+		isHidden
+
+	column 'Client'
+		dataType: string
+		sourceColumn: client
+		summarizeBy: none
+
+	column 'Client Type'
+		dataType: string
+		sourceColumn: client_type
+		summarizeBy: none
+
+	column 'Country'
+		dataType: string
+		sourceColumn: country
+		summarizeBy: none
+
+	column 'Onboard Date'
+		dataType: dateTime
+		sourceColumn: onboard_date
+		summarizeBy: none
+		formatString: yyyy-MM-dd
+
+	partition 'Client' = m
+		mode: import
+		source = dim_client_import

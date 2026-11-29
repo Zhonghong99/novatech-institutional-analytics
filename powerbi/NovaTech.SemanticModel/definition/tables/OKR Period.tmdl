@@ -1,0 +1,38 @@
+table 'OKR Period'
+
+	column 'period_id'
+		dataType: string
+		sourceColumn: period_id
+		summarizeBy: none
+		isKey
+		isHidden
+
+	column 'Period'
+		dataType: string
+		sourceColumn: period
+		summarizeBy: none
+		sortByColumn: sort
+
+	column 'sort'
+		dataType: int64
+		sourceColumn: sort
+		summarizeBy: none
+		isHidden
+
+	column 'period_start'
+		dataType: dateTime
+		sourceColumn: period_start
+		summarizeBy: none
+		isHidden
+		formatString: yyyy-MM-dd
+
+	column 'period_end'
+		dataType: dateTime
+		sourceColumn: period_end
+		summarizeBy: none
+		isHidden
+		formatString: yyyy-MM-dd
+
+	partition 'OKR Period' = m
+		mode: import
+		source = okr_period_import

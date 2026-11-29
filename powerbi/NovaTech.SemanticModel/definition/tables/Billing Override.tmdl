@@ -1,0 +1,28 @@
+table 'Billing Override'
+	isHidden
+
+	column 'Month Start'
+		dataType: dateTime
+		sourceColumn: month
+		summarizeBy: none
+		formatString: yyyy-MM-dd
+
+	column 'account_id'
+		dataType: string
+		sourceColumn: account_id
+		summarizeBy: none
+		isHidden
+
+	column 'override_type'
+		dataType: string
+		sourceColumn: override_type
+		summarizeBy: none
+
+	column 'override_floor_cents'
+		dataType: int64
+		sourceColumn: override_floor_cents
+		summarizeBy: none
+
+	partition 'Billing Override' = m
+		mode: import
+		source = billing_override_import

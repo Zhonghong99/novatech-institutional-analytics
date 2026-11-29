@@ -1,0 +1,73 @@
+table 'Billing'
+	isHidden
+
+	column 'Month Start'
+		dataType: dateTime
+		sourceColumn: month
+		summarizeBy: none
+		formatString: yyyy-MM-dd
+
+	column 'account_id'
+		dataType: string
+		sourceColumn: account_id
+		summarizeBy: none
+		isHidden
+
+	column 'eligible_days'
+		dataType: int64
+		sourceColumn: eligible_days
+		summarizeBy: none
+
+	column 'fee_owner'
+		dataType: int64
+		sourceColumn: fee_owner
+		summarizeBy: none
+
+	column 'volume'
+		dataType: int64
+		sourceColumn: volume
+		summarizeBy: none
+
+	column 'commission_cents'
+		dataType: int64
+		sourceColumn: commission_cents
+		summarizeBy: none
+
+	column 'pnl_cents'
+		dataType: int64
+		sourceColumn: pnl_cents
+		summarizeBy: none
+
+	column 'prorated_floor_cents'
+		dataType: int64
+		sourceColumn: prorated_floor_cents
+		summarizeBy: none
+
+	column 'minimum_fee_cents'
+		dataType: int64
+		sourceColumn: minimum_fee_cents
+		summarizeBy: none
+
+	column 'volume_rebate_cents'
+		dataType: int64
+		sourceColumn: volume_rebate_cents
+		summarizeBy: none
+
+	column 'partner_credit_cents'
+		dataType: int64
+		sourceColumn: partner_credit_cents
+		summarizeBy: none
+
+	column 'billed_pnl_cents'
+		dataType: int64
+		sourceColumn: billed_pnl_cents
+		summarizeBy: none
+
+	column 'override_type'
+		dataType: string
+		sourceColumn: override_type
+		summarizeBy: none
+
+	partition 'Billing' = m
+		mode: import
+		source = fact_billing_import

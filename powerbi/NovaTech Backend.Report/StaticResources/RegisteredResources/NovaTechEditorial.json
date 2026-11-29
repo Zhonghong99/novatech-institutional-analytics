@@ -1,0 +1,81 @@
+{
+  "name": "NovaTech Editorial",
+  "dataColors": [
+    "#26c6c6",
+    "#79a8ff",
+    "#ffc877",
+    "#ff8391",
+    "#ab9bf4",
+    "#68dcb2"
+  ],
+  "background": "#101d2d",
+  "foreground": "#eef5fc",
+  "tableAccent": "#26c6c6",
+  "good": "#68dcb2",
+  "neutral": "#ffc877",
+  "bad": "#ff8391",
+  "firstLevelElements": "#eef5fc",
+  "secondLevelElements": "#b4c6d9",
+  "thirdLevelElements": "#b4c6d9",
+  "fourthLevelElements": "#2b4157",
+  "secondaryBackground": "#17283a",
+  "textClasses": {
+    "callout": {
+      "fontFace": "Segoe UI",
+      "fontSize": 25,
+      "color": "#eef5fc"
+    },
+    "title": {
+      "fontFace": "Segoe UI",
+      "fontSize": 12,
+      "color": "#eef5fc"
+    },
+    "header": {
+      "fontFace": "Segoe UI",
+      "fontSize": 11,
+      "color": "#eef5fc"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#b4c6d9"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#17283a"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#2b4157"
+              }
+            },
+            "radius": 8
+          }
+        ]
+      }
+    },
+    "textbox": {
+      "*": {
+        "border": [
+          {
+            "show": false
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+table 'OKR Target'
+
+	column 'period_id'
+		dataType: string
+		sourceColumn: period_id
+		summarizeBy: none
+		isHidden
+
+	column 'metric'
+		dataType: string
+		sourceColumn: metric
+		summarizeBy: none
+		isHidden
+
+	column 'Key Result'
+		dataType: string
+		sourceColumn: metric_label
+		summarizeBy: none
+		sortByColumn: sort
+
+	column 'target'
+		dataType: int64
+		sourceColumn: target
+		summarizeBy: none
+		isHidden
+
+	column 'sort'
+		dataType: int64
+		sourceColumn: sort
+		summarizeBy: none
+		isHidden
+
+	partition 'OKR Target' = m
+		mode: import
+		source = okr_target_import

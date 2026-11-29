@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="920" viewBox="0 0 1440 920">
+  <rect width="1440" height="920" fill="#101d2d"/>
+  <rect width="1440" height="111" fill="#17283a"/>
+  <path d="M0 111H1440" stroke="#2b4157"/>
+  <path d="M0 0H6V111H0Z" fill="#26c6c6"/>
+  <text x="1407" y="46" text-anchor="end" fill="#eef5fc" font-family="Segoe UI, sans-serif" font-weight="600" font-size="21">NovaTech Solutions</text>
+  <text x="1407" y="73" text-anchor="end" fill="#b4c6d9" font-family="Segoe UI, sans-serif" letter-spacing="2" font-size="12">OPERATIONS REPORT</text>
+</svg>

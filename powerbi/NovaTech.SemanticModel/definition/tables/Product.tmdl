@@ -1,0 +1,22 @@
+table 'Product'
+
+	column 'product_id'
+		dataType: string
+		sourceColumn: product_id
+		summarizeBy: none
+		isKey
+		isHidden
+
+	column 'Product'
+		dataType: string
+		sourceColumn: product
+		summarizeBy: none
+
+	column 'Product Type'
+		dataType: string
+		sourceColumn: product_type
+		summarizeBy: none
+
+	partition 'Product' = m
+		mode: import
+		source = dim_product_import

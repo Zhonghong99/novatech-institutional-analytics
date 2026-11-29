@@ -1,0 +1,335 @@
+table Measures
+
+	measure 'Operational PnL' = SUM('Account Daily'[pnl_cents]) / 100
+		formatString: $#,0;($#,0);$0
+		displayFolder: Performance
+
+	measure 'Volume' = SUM('Account Daily'[volume])
+		formatString: $#,0;($#,0);$0
+		displayFolder: Performance
+
+	measure 'Commission' = SUM('Account Daily'[commission_cents]) / 100
+		formatString: $#,0;($#,0);$0
+		displayFolder: Performance
+
+	measure 'Product Operational PnL' = SUM('Product Daily'[pnl_cents]) / 100
+		formatString: $#,0;($#,0);$0
+		displayFolder: Product
+
+	measure 'Product Volume' = SUM('Product Daily'[volume])
+		formatString: $#,0;($#,0);$0
+		displayFolder: Product
+
+	measure 'Product Commission' = SUM('Product Daily'[commission_cents]) / 100
+		formatString: $#,0;($#,0);$0
+		displayFolder: Product
+
+	measure 'Product Spread' = SUM('Product Daily'[spread_cents]) / 100
+		formatString: $#,0;($#,0);$0
+		displayFolder: Product
+
+	measure 'Risk PnL' = SUM('Risk Daily'[pnl_cents]) / 100
+		formatString: $#,0;($#,0);$0
+		displayFolder: Risk
+
+	measure 'Risk Volume' = SUM('Risk Daily'[volume])
+		formatString: $#,0;($#,0);$0
+		displayFolder: Risk
+
+	measure 'Net Company PnL' = CALCULATE([Operational PnL], KEEPFILTERS('Account'[Reporting Scope] IN {"Prime", "Core"}))
+		formatString: $#,0;($#,0);$0
+		displayFolder: Performance
+
+	measure 'Company Volume' = CALCULATE([Volume], KEEPFILTERS('Account'[Reporting Scope] IN {"Prime", "Core"}))
+		formatString: $#,0;($#,0);$0
+		displayFolder: Performance
+
+	measure 'Product Net Company PnL' = CALCULATE([Product Operational PnL], KEEPFILTERS('Account'[Reporting Scope] IN {"Prime", "Core"}))
+		formatString: $#,0;($#,0);$0
+		displayFolder: Product
+
+	measure 'Product DPM' = DIVIDE([Product Operational PnL] * 1000000, [Product Volume])
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Product
+
+	measure 'Average Daily Volume' = AVERAGEX(FILTER(VALUES('Date'[Date]), [Company Volume] > 0), [Company Volume])
+		formatString: $#,0;($#,0);$0
+		displayFolder: Performance
+
+	measure 'Managed DPM' =
+			CALCULATE(
+			    DIVIDE([Net Company PnL] * 1000000, [Company Volume]),
+			    KEEPFILTERS('Account'[Service Model] = "Managed")
+			)
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Performance
+
+	measure 'Risk Book DPM' = DIVIDE([Risk PnL] * 1000000, [Risk Volume])
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Risk
+
+	measure 'Risk EOD Open Notional' =
+			VAR EndDate = MAX('Date'[Date])
+			RETURN CALCULATE(SUM('Risk Daily'[eod_open_notional]), 'Date'[Date] = EndDate)
+		formatString: $#,0;($#,0);$0
+		displayFolder: Risk
+
+	measure 'Cumulative Net Company PnL' =
+			VAR EndDate = MAX('Date'[Date])
+			RETURN
+			    CALCULATE(
+			        [Net Company PnL],
+			        FILTER(ALLSELECTED('Date'), 'Date'[Date] <= EndDate)
+			    )
+		formatString: $#,0;($#,0);$0
+		displayFolder: Performance
+
+	measure 'EOD Equity' =
+			VAR SnapshotDate = MAX('Date'[Date])
+			RETURN CALCULATE(DIVIDE(SUM('Account Daily'[equity_cents]), 100), 'Date'[Date] = SnapshotDate)
+		formatString: $#,0;($#,0);$0
+		displayFolder: Performance
+
+	measure 'Active Clients' =
+			VAR SnapshotDate = MAX('Date'[Date])
+			VAR WindowDates = FILTER(ALL('Date'), 'Date'[Date] >= SnapshotDate - 27 && 'Date'[Date] <= SnapshotDate)
+			VAR EligibleAccounts = CALCULATETABLE(VALUES('Account'[account_id]), KEEPFILTERS('Account'[Reporting Scope] IN {"Prime", "Core"}))
+			VAR ActiveAccounts =
+			    FILTER(
+			        EligibleAccounts,
+			        CALCULATE([EOD Equity], REMOVEFILTERS('Date'), 'Date'[Date] = SnapshotDate) > 0
+			            && CALCULATE(
+			                SUM('Account Daily'[volume]) > 0
+			                    || SUM('Account Daily'[deposit_cents]) > 0
+			                    || SUM('Account Daily'[withdrawal_cents]) > 0,
+			                WindowDates
+			            )
+			    )
+			RETURN
+			    IF(
+			        NOT ISBLANK(SnapshotDate),
+			        COALESCE(CALCULATE(DISTINCTCOUNT('Account'[client_id]), ActiveAccounts), 0)
+			    )
+		formatString: #,0
+		displayFolder: Performance
+
+	measure 'Account Live Date' = IF(ISINSCOPE('Account'[Account]) && COUNTROWS('Account Daily') > 0, SELECTEDVALUE('Account'[Live Date]))
+		formatString: yyyy-MM-dd
+		displayFolder: Performance
+
+	measure 'Service Model' = IF(ISINSCOPE('Account'[Account]) && COUNTROWS('Account Daily') > 0, SELECTEDVALUE('Account'[Service Model]))
+		displayFolder: Performance
+
+	measure 'Account Status at Cutoff' = IF(ISINSCOPE('Account'[Account]) && COUNTROWS('Account Daily') > 0, SELECTEDVALUE('Account'[Account Status]))
+		displayFolder: Performance
+
+	measure 'Live Accounts' = COALESCE(CALCULATE(COUNTROWS('Account'), KEEPFILTERS('Account'[Account Status] = "Live")), 0)
+		formatString: #,0
+		displayFolder: Lifecycle
+
+	measure 'Archived Accounts' = COALESCE(CALCULATE(COUNTROWS('Account'), KEEPFILTERS('Account'[Account Status] = "Archived")), 0)
+		formatString: #,0
+		displayFolder: Lifecycle
+
+	measure 'Clients Onboarded' =
+			VAR VisibleDates = VALUES('Date'[Date])
+			RETURN
+			    COALESCE(
+			        CALCULATE(
+			            DISTINCTCOUNT('Account'[client_id]),
+			            TREATAS(VisibleDates, 'Client'[Onboard Date])
+			        ),
+			        0
+			    )
+		formatString: #,0
+		displayFolder: Lifecycle
+
+	measure 'Cumulative Onboarded Clients' =
+			VAR EndDate = MAX('Date'[Date])
+			RETURN
+			    COALESCE(
+			        CALCULATE(
+			            DISTINCTCOUNT('Account'[client_id]),
+			            KEEPFILTERS('Client'[Onboard Date] <= EndDate)
+			        ),
+			        0
+			    )
+		formatString: #,0
+		displayFolder: Lifecycle
+
+	measure 'Billing Volume (M)' = IF(HASONEFILTER('Billing Month'[Year]), SUM('Billing'[volume]) / 1000000)
+		formatString: #,0.0
+		displayFolder: Billing
+
+	measure 'Billing Commission' = IF(HASONEFILTER('Billing Month'[Year]), SUM('Billing'[commission_cents]) / 100)
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Billing
+
+	measure 'Billing Operating PnL' = IF(HASONEFILTER('Billing Month'[Year]), SUM('Billing'[pnl_cents]) / 100)
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Billing
+
+	measure 'Minimum Fee' = IF(HASONEFILTER('Billing Month'[Year]), SUM('Billing'[minimum_fee_cents]) / 100)
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Billing
+
+	measure 'Volume Rebate' = IF(HASONEFILTER('Billing Month'[Year]), SUM('Billing'[volume_rebate_cents]) / 100)
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Billing
+
+	measure 'Partner Credit' = IF(HASONEFILTER('Billing Month'[Year]), SUM('Billing'[partner_credit_cents]) / 100)
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Billing
+
+	measure 'Billed Client PnL' = IF(HASONEFILTER('Billing Month'[Year]), SUM('Billing'[billed_pnl_cents]) / 100)
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Billing
+
+	measure 'Billing Rows' = IF(HASONEFILTER('Billing Month'[Year]), COUNTROWS('Billing'))
+		formatString: #,0
+		displayFolder: Billing
+
+	measure 'Billing Override Type' = IF(HASONEFILTER('Billing Month'[Year]), SELECTEDVALUE('Billing Override'[override_type]))
+		displayFolder: Billing
+
+	measure 'Override Floor' = IF(HASONEFILTER('Billing Month'[Year]), DIVIDE(SUM('Billing Override'[override_floor_cents]), 100))
+		formatString: $#,0.00;($#,0.00);$0.00
+		displayFolder: Billing
+
+	measure 'OKR Actual' =
+			VAR FromDate = SELECTEDVALUE('OKR Period'[period_start])
+			VAR ThroughDate = SELECTEDVALUE('OKR Period'[period_end])
+			VAR PeriodDates = FILTER(ALL('Date'), 'Date'[Date] >= FromDate && 'Date'[Date] <= ThroughDate)
+			RETURN
+			    IF(
+			        NOT ISBLANK(ThroughDate),
+			        SWITCH(
+			            SELECTEDVALUE('OKR Target'[metric]),
+			            "PNL", CALCULATE([Net Company PnL], PeriodDates),
+			            "ADV", CALCULATE([Average Daily Volume], PeriodDates),
+			            "ACTIVE", CALCULATE([Active Clients], PeriodDates),
+			            "MDPM", CALCULATE([Managed DPM], PeriodDates),
+			            "RDPM", CALCULATE([Risk Book DPM], PeriodDates),
+			            "ONBOARD", CALCULATE([Cumulative Onboarded Clients], PeriodDates, KEEPFILTERS('Account'[Reporting Scope] IN {"Prime", "Core"}))
+			        )
+			    )
+		formatString: #,0.##
+		displayFolder: OKR
+
+	measure 'OKR Risk Volume' =
+			VAR FromDate = SELECTEDVALUE('OKR Period'[period_start])
+			VAR ThroughDate = SELECTEDVALUE('OKR Period'[period_end])
+			RETURN IF(NOT ISBLANK(ThroughDate),
+			    CALCULATE([Risk Volume], FILTER(ALL('Date'), 'Date'[Date] >= FromDate && 'Date'[Date] <= ThroughDate))
+			)
+		formatString: $#,0;($#,0);$0
+		displayFolder: Risk
+
+	measure 'OKR Risk PnL' =
+			VAR FromDate = SELECTEDVALUE('OKR Period'[period_start])
+			VAR ThroughDate = SELECTEDVALUE('OKR Period'[period_end])
+			RETURN IF(NOT ISBLANK(ThroughDate),
+			    CALCULATE([Risk PnL], FILTER(ALL('Date'), 'Date'[Date] >= FromDate && 'Date'[Date] <= ThroughDate))
+			)
+		formatString: $#,0;($#,0);$0
+		displayFolder: Risk
+
+	measure 'OKR Risk EOD Open Notional' =
+			VAR FromDate = SELECTEDVALUE('OKR Period'[period_start])
+			VAR ThroughDate = SELECTEDVALUE('OKR Period'[period_end])
+			RETURN IF(NOT ISBLANK(ThroughDate),
+			    CALCULATE([Risk EOD Open Notional], FILTER(ALL('Date'), 'Date'[Date] >= FromDate && 'Date'[Date] <= ThroughDate))
+			)
+		formatString: $#,0;($#,0);$0
+		displayFolder: Risk
+
+	measure 'OKR Target Value' = SELECTEDVALUE('OKR Target'[target])
+		formatString: #,0
+		displayFolder: OKR
+
+	measure 'OKR Progress Raw' = IF(NOT ISBLANK([OKR Actual]), DIVIDE([OKR Actual], [OKR Target Value]))
+		formatString: 0%
+		displayFolder: OKR
+
+	measure 'OKR Progress' =
+			VAR Raw = [OKR Progress Raw]
+			RETURN IF(NOT ISBLANK(Raw), MIN(1, MAX(0, Raw)))
+		formatString: 0%
+		displayFolder: OKR
+
+	measure 'OKR Grade' =
+			VAR Progress = [OKR Progress Raw]
+			RETURN
+			    IF(NOT ISBLANK(Progress), SWITCH(TRUE(), Progress >= 1, "S", Progress >= 0.85, "A", Progress >= 0.65, "B", "C"))
+		displayFolder: OKR
+
+	measure 'OKR Status' =
+			VAR Progress = [OKR Progress Raw]
+			RETURN
+			    IF(NOT ISBLANK(Progress), SWITCH(TRUE(), Progress >= 1, "Achieved", Progress >= 0.75, "On Track",
+			        Progress >= 0.5, "Attention", "Critical"))
+		displayFolder: OKR
+
+	measure 'Overall Progress' = IF(HASONEVALUE('OKR Period'[Period]), AVERAGEX(VALUES('OKR Target'[metric]), [OKR Progress]))
+		formatString: 0%
+		displayFolder: OKR
+
+	measure 'On Track KRs' =
+			IF(
+			    HASONEVALUE('OKR Period'[Period]),
+			    COALESCE(COUNTROWS(FILTER(VALUES('OKR Target'[metric]), [OKR Status] IN {"Achieved", "On Track"})), 0)
+			)
+		formatString: #,0
+		displayFolder: OKR
+
+	measure 'KRs Needing Attention' =
+			IF(
+			    HASONEVALUE('OKR Period'[Period]),
+			    COALESCE(COUNTROWS(FILTER(VALUES('OKR Target'[metric]), [OKR Status] IN {"Attention", "Critical"})), 0)
+			)
+		formatString: #,0
+		displayFolder: OKR
+
+	measure 'OKR Progress Bar' =
+			VAR Ratio = [OKR Progress]
+			VAR BarWidth = FORMAT(ROUND(91 * Ratio, 0), "0", "en-US")
+			RETURN IF(NOT ISBLANK(Ratio),
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='24'>"
+			    & "<rect x='1' y='8' width='91' height='8' rx='4' fill='%2331455d'/>"
+			    & "<rect x='1' y='8' width='" & BarWidth & "' height='8' rx='4' fill='%2326c6c6'/>"
+			    & "<text x='137' y='16' text-anchor='end' fill='%23e7eef8' font-size='12' font-family='Segoe UI'>"
+			    & FORMAT(Ratio, "0%", "en-US") & "</text></svg>")
+		displayFolder: OKR
+		dataCategory: ImageUrl
+
+	measure 'OKR Status Pill' =
+			VAR Status = [OKR Status]
+			VAR Color = SWITCH(Status, "Critical", "%23ff8391", "Attention", "%23ffca70", "%236fdfbd")
+			RETURN IF(NOT ISBLANK(Status),
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='108' height='24'>"
+			    & "<rect x='1' y='2' width='106' height='20' rx='10' fill='%23263a4f'/>"
+			    & "<text x='54' y='16' text-anchor='middle' fill='" & Color & "' font-size='12' font-family='Segoe UI'>"
+			    & Status & "</text></svg>")
+		displayFolder: OKR
+		dataCategory: ImageUrl
+
+	measure 'OKR Score Badge' =
+			VAR Grade = [OKR Grade]
+			VAR Pct = FORMAT(ROUND(35 * [OKR Progress], 0), "0", "en-US")
+			RETURN IF(NOT ISBLANK(Grade),
+			    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='45' height='24'>"
+			    & "<rect x='2' y='1' width='41' height='22' rx='4' fill='%23263a4f'/>"
+			    & "<text x='22' y='15' text-anchor='middle' fill='%23e7eef8' font-size='13' font-family='Segoe UI'>"
+			    & Grade & "</text><rect x='5' y='19' width='" & Pct & "' height='2' fill='%2326c6c6'/></svg>")
+		displayFolder: OKR
+		dataCategory: ImageUrl
+
+	column Placeholder
+		dataType: string
+		sourceColumn: Placeholder
+		isHidden
+		summarizeBy: none
+
+	partition Measures = m
+		mode: import
+		source = #table(type table [Placeholder = text], {{"Measures"}})

@@ -1,0 +1,4 @@
+book_id,book,book_type
+RB1,Client Offsets,Client
+RB2,Systematic Hedge,Automated
+RB3,Discretionary Hedge,Manual

@@ -1,0 +1,29 @@
+table 'Billing Month'
+
+	column 'Month Start'
+		dataType: dateTime
+		sourceColumn: month
+		summarizeBy: none
+		isKey
+		formatString: yyyy-MM-dd
+
+	column 'Year'
+		dataType: int64
+		sourceColumn: year
+		summarizeBy: none
+
+	column 'Month'
+		dataType: string
+		sourceColumn: month_label
+		summarizeBy: none
+		sortByColumn: 'Month Sort'
+
+	column 'Month Sort'
+		dataType: int64
+		sourceColumn: month_sort
+		summarizeBy: none
+		isHidden
+
+	partition 'Billing Month' = m
+		mode: import
+		source = dim_month_import

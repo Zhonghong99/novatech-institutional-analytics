@@ -1,0 +1,51 @@
+relationship Account_client_id_Client
+	fromColumn: 'Account'.'client_id'
+	toColumn: 'Client'.'client_id'
+
+relationship AccountDaily_date_Date
+	fromColumn: 'Account Daily'.'Date'
+	toColumn: 'Date'.'Date'
+
+relationship AccountDaily_account_id_Account
+	fromColumn: 'Account Daily'.'account_id'
+	toColumn: 'Account'.'account_id'
+
+relationship ProductDaily_date_Date
+	fromColumn: 'Product Daily'.'Date'
+	toColumn: 'Date'.'Date'
+
+relationship ProductDaily_account_id_Account
+	fromColumn: 'Product Daily'.'account_id'
+	toColumn: 'Account'.'account_id'
+
+relationship ProductDaily_product_id_Product
+	fromColumn: 'Product Daily'.'product_id'
+	toColumn: 'Product'.'product_id'
+
+relationship RiskDaily_date_Date
+	fromColumn: 'Risk Daily'.'Date'
+	toColumn: 'Date'.'Date'
+
+relationship RiskDaily_book_id_RiskBook
+	fromColumn: 'Risk Daily'.'book_id'
+	toColumn: 'Risk Book'.'book_id'
+
+relationship Billing_month_BillingMonth
+	fromColumn: 'Billing'.'Month Start'
+	toColumn: 'Billing Month'.'Month Start'
+
+relationship Billing_account_id_Account
+	fromColumn: 'Billing'.'account_id'
+	toColumn: 'Account'.'account_id'
+
+relationship BillingOverride_month_BillingMonth
+	fromColumn: 'Billing Override'.'Month Start'
+	toColumn: 'Billing Month'.'Month Start'
+
+relationship BillingOverride_account_id_Account
+	fromColumn: 'Billing Override'.'account_id'
+	toColumn: 'Account'.'account_id'
+
+relationship OKRTarget_period_id_OKRPeriod
+	fromColumn: 'OKR Target'.'period_id'
+	toColumn: 'OKR Period'.'period_id'

@@ -1,0 +1,140 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.3.0/schema.json",
+  "themeCollection": {
+    "baseTheme": {
+      "name": "Fluent2-CY26SU07",
+      "reportVersionAtImport": {
+        "visual": "2.7.0",
+        "page": "2.1.0",
+        "report": "3.3.0"
+      },
+      "type": "SharedResources"
+    },
+    "customTheme": {
+      "name": "NovaTechEditorial.json",
+      "reportVersionAtImport": {
+        "visual": "2.7.0",
+        "page": "2.1.0",
+        "report": "3.3.0"
+      },
+      "type": "RegisteredResources"
+    }
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "Filtera25e424cc60511dc33be",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Account"
+              }
+            },
+            "Property": "Reporting Scope"
+          }
+        },
+        "type": "Categorical",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "f",
+              "Entity": "Account",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "In": {
+                  "Expressions": [
+                    {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Source": "f"
+                          }
+                        },
+                        "Property": "Reporting Scope"
+                      }
+                    }
+                  ],
+                  "Values": [
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'Prime'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'Core'"
+                        }
+                      }
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "howCreated": "User"
+      }
+    ]
+  },
+  "resourcePackages": [
+    {
+      "name": "SharedResources",
+      "type": "SharedResources",
+      "items": [
+        {
+          "name": "Fluent2-CY26SU07",
+          "path": "BaseThemes/Fluent2-CY26SU07.json",
+          "type": "BaseTheme"
+        }
+      ]
+    },
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "NovaTechEditorial.json",
+          "path": "NovaTechEditorial.json",
+          "type": "CustomTheme"
+        },
+        {
+          "name": "performance-39deff450f.svg",
+          "path": "performance-39deff450f.svg",
+          "type": "Image"
+        },
+        {
+          "name": "product-a5dfa54564.svg",
+          "path": "product-a5dfa54564.svg",
+          "type": "Image"
+        },
+        {
+          "name": "okr-164cfce51b.svg",
+          "path": "okr-164cfce51b.svg",
+          "type": "Image"
+        },
+        {
+          "name": "billing-4ecb6101df.svg",
+          "path": "billing-4ecb6101df.svg",
+          "type": "Image"
+        },
+        {
+          "name": "lifecycle-571cbbf9b4.svg",
+          "path": "lifecycle-571cbbf9b4.svg",
+          "type": "Image"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "defaultDisplayUnitsToNone": true
+  }
+}

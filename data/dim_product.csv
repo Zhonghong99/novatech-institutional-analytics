@@ -1,0 +1,7 @@
+product_id,product,product_type
+P01,Currency Streaming,FX
+P02,Currency Forwards,FX
+P03,Equity Routing,Equity
+P04,Index Basket,Equity
+P05,Metals Clearing,Commodity
+P06,Digital Asset Routing,Digital Assets
