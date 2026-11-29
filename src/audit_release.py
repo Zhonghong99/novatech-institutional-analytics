@@ -8,9 +8,9 @@ from pathlib import PurePosixPath
 
 from generate_data import ROOT
 
-ALLOWED_PATHS = {"src", "tests", "docs", "data", "powerbi"}
-ALLOWED_ROOT = {".gitignore", "README.md"}
-ALLOWED_SUFFIXES = {".py", ".md", ".dax", ".csv", ".pbip", ".pbir", ".pbism", ".tmdl", ".json", ".svg"}
+ALLOWED_PATHS = {"src", "tests", "docs", "data", "powerbi", "scripts"}
+ALLOWED_FILES = {".gitignore", "README.md", "package.json", "docs/.nojekyll"}
+ALLOWED_SUFFIXES = {".py", ".md", ".dax", ".csv", ".pbip", ".pbir", ".pbism", ".tmdl", ".json", ".svg", ".html", ".css", ".js", ".mjs"}
 CREDENTIAL_PATTERNS = {
     "private key": rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----",
     "cloud access token": rb"\b(?:A3T[A-Z0-9]|AKIA|ASIA)[A-Z0-9]{16}\b",
@@ -40,7 +40,7 @@ def audit(deny_terms):
         if stage != "0" or mode not in {"100644", "100755"}:
             findings.append((path, "unexpected file type or unresolved index stage"))
             continue
-        if str(path) not in ALLOWED_ROOT and (
+        if str(path) not in ALLOWED_FILES and (
             len(path.parts) < 2 or path.parts[0] not in ALLOWED_PATHS
             or path.suffix not in ALLOWED_SUFFIXES or any(part.startswith(".") for part in path.parts)
         ):

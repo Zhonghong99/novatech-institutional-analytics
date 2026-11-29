@@ -2,6 +2,8 @@
 
 NovaTech is a fictional company that sells trading software to other businesses. Its team had to run separate SQL queries to find out which customers made money for the company. This Power BI project puts those answers in one place.
 
+**[Open the interactive dashboard](https://zhonghong99.github.io/novatech-institutional-analytics/)** · Use it in your browser. Choose a month, compare customers, or open the two accounts behind Customer 15’s result.
+
 ## See what happened to Customer 15
 
 In May 2026, Customer 15 had two accounts. Together they earned **$433.75** before the monthly bill was adjusted. NovaTech then applied **$445.06** in credits. The customer ended the month at a **$11.31 loss**.
@@ -60,3 +62,9 @@ python -m unittest discover -s tests -v
 ```
 
 Use `python src/generate_data.py --audit-out path/to/audit` to export the original detailed audit layout separately. For a custom synthetic seed, use `--seed 42 --out path/to/data` and pass that directory to `build_powerbi.py --data path/to/data --out path/to/powerbi`. The default regression tests compare the committed seed with the original financial facts. The Power Query `DataFolder` parameter also accepts a folder containing the nine files in the new format.
+
+## Run the web dashboard locally
+
+With Node.js 20 or later, run `npm run dev` and open the address printed in the terminal. The browser app uses HTML, CSS, and JavaScript. Its sample data is already included. Run `npm run build:demo` to regenerate it from the CSVs and `npm run test:demo` to check the totals. GitHub Pages serves the same files from `docs/`.
+
+The browser dashboard uses whole months in USD and the same company scope for operating profit, product performance, monthly billing, and closing balances. The Accounts view lists the full account register. Company targets use their own date ranges.
