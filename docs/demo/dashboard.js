@@ -221,14 +221,22 @@ function performanceMatrix(performance) {
   const period = mode === "month";
   const id = period ? "monthly-performance" : "customer-performance";
   const rows = period && performance.customers.length ? performance.months : performance.customers;
+  const showBilling = period && state.customer;
   const columns = [[period ? "date" : "name", period ? "Month" : "Customer or account"], moneyColumn("profit", "Company profit"),
     volumeColumn(), ["equity", "Closing balance", null, true], moneyColumn("deposits", "Money in"), moneyColumn("withdrawals", "Money out"), ["", "Products"]];
+  if (showBilling) columns.push(["", "Monthly billing"]);
   const { output, key, direction } = sorted(rows, id, period ? "date" : "profit");
   const cells = (row) => `<td class="num">${value(row.profit)}</td><td class="num">${value(row.volume, volume(row.volume))}</td>
     <td class="num">${equityValue(row, compact)}</td><td class="num">${value(row.deposits)}</td><td class="num">${value(row.withdrawals)}</td>`;
-  const productLink = (next, label) => `<a class="table-button" data-products href="${escape(urlFor({ ...state, view: "products", product: "", ...next }))}">${escape(label)}</a>`;
+  const productLink = (next, label) => `<a class="table-button" data-drilldown="products" href="${escape(urlFor({ ...state, view: "products", product: "", ...next }))}">${escape(label)}</a>`;
+  const billingLink = (month) => {
+    if (!data.months.includes(month)) return "—";
+    const href = urlFor({ ...toView("billing"), month, account: "" });
+    return `<a class="table-button" data-drilldown="billing" href="${escape(href)}" aria-label="View billing for ${fmtMonth(month)}">View billing</a>`;
+  };
   const body = period ? output.map((row) => `<tr><th class="row-label" scope="row">${fmtMonth(row.date)}</th>${cells(row)}
-    <td>${productLink({ start: row.first, end: row.last, month: row.date }, "View products")}</td></tr>`).join("") :
+    <td>${productLink({ start: row.first, end: row.last, month: row.date }, "View products")}</td>
+    ${showBilling ? `<td>${billingLink(row.date)}</td>` : ""}</tr>`).join("") :
     output.map((row) => {
       const open = expanded.has(row.id);
       const members = open ? row.accounts.map((account) => `<tr class="account-row"><th scope="row">${escape(account.name)}
@@ -241,10 +249,13 @@ function performanceMatrix(performance) {
   const table = body ? `<div class="table-scroll" role="region" aria-label="Customer performance table" tabindex="0">
     <table class="matrix" aria-label="${period ? "Performance by month" : "Performance by customer and account"}">
     <thead><tr>${headings(columns, id, key, direction)}</tr></thead><tbody>${body}</tbody>
-    <tfoot><tr><th scope="row">Total</th>${cells(performance.summary)}<td></td></tr></tfoot></table></div>` :
+    <tfoot><tr><th scope="row">Total</th>${cells(performance.summary)}<td></td>${showBilling ? "<td></td>" : ""}</tr></tfoot></table></div>` :
     empty("No customer activity matches these filters.");
+  const note = period
+    ? `Performance covers the selected days. Closing balance is for the last selected day in each month. ${showBilling ? "Billing covers the full calendar month." : "Select a customer to open monthly billing."}`
+    : "Expand a customer to see its accounts, then open the products behind the result.";
   return `<section class="panel"><header class="panel-head split-head"><div><h2>${period ? "Performance by month" : "Performance by customer"}</h2>
-    <p>${period ? "Only the selected days are included. Closing balance is for the last selected day in each month." : "Expand a customer to see its accounts, then open the products behind the result."}</p></div>${modeSwitch()}</header>${table}</section>`;
+    <p>${note}</p></div>${modeSwitch()}</header>${table}</section>`;
 }
 function overviewPage(performance) {
   const { summary: s, active } = performance;
@@ -311,18 +322,22 @@ function billingPage() {
     moneyColumn("before", "Before adjustments"), moneyColumn("fee", "Extra fees"),
     moneyColumn("credits", "Rebates and credits"), moneyColumn("after", "Final profit"),
   ], "Monthly profit by customer", { defaultKey: "after", id: "bills" });
+  const customerColumns = [
+    moneyColumn("before", "Operating profit"), moneyColumn("fee", "Extra fees"),
+    moneyColumn("rebate", "Trading rebates"), moneyColumn("credit", "Partner credits"),
+    moneyColumn("after", "Final profit"),
+  ];
   const exceptions = data.exceptions.filter(([month, id]) => month === state.month && selected(id));
   let detail = "";
   if (state.customer) {
     const customer = customerById.get(state.customer);
     const accounts = bills.map((row) => ({ ...row, name: accountById.get(row.account).name }));
-    const breakdown = dataTable(accounts, [
-      ["name", "Account"], moneyColumn("before", "Operating profit"), moneyColumn("fee", "Extra fee"),
-      moneyColumn("rebate", "Trading rebate"), moneyColumn("credit", "Partner credit"), moneyColumn("after", "Final profit"),
-    ], `${customer.name} account breakdown`, { defaultKey: "name", id: "account-bills" });
+    const breakdown = dataTable(rows, customerColumns, `${customer.name} billing totals`);
+    const accountDetail = bills.length ? `<details><summary class="panel-head">Account details</summary>
+      ${dataTable(accounts, [["name", "Account"], ...customerColumns], `${customer.name} account breakdown`, { defaultKey: "name", id: "account-bills" })}</details>` : "";
     detail = `<section class="panel detail" id="customer-detail" tabindex="-1"><header class="panel-head"><div>
-      <h2>${escape(customer.name)}’s accounts</h2><p>Each row shows how a single account’s profit changed.</p></div>
-      <button type="button" class="subtle" data-clear>Show all customers</button></header>${breakdown}</section>`;
+      <h2>${escape(customer.name)} billing breakdown</h2><p>${fmtMonth(state.month)} · Full calendar month. Fees increase profit. Rebates and credits reduce it.</p></div>
+      <button type="button" class="subtle" data-clear>Show all customers</button></header>${breakdown}${accountDetail}</section>`;
   }
   const exceptionsPanel = exceptions.length ? panel("Special billing terms", "", dataTable(exceptions.map(([, id, type, floor]) => ({
     name: accountById.get(id).name, type, floor,
@@ -332,7 +347,7 @@ function billingPage() {
     ["Extra fees", display("fee"), "Added where commissions fell short"],
     ["Rebates and credits", bills.length ? money(total(bills, "rebate") + total(bills, "credit")) : "—", "Subtracted from profit"],
     ["Final profit", display("after"), "After all adjustments", "emphasis"],
-  ])}${detail}<div class="page-stack">${panel("Bills by customer", `${fmtMonth(state.month)} · Select a customer to open the account breakdown.`, table)}
+  ])}<div class="page-stack">${detail || panel("Bills by customer", `${fmtMonth(state.month)} · Select a customer to see its billing breakdown.`, table)}
     ${exceptionsPanel}</div>`;
 }
 
@@ -443,14 +458,15 @@ filters.addEventListener("change", (event) => {
   apply(next, { focus: "#" + input.id, message: "Filters updated" });
 });
 results.addEventListener("click", (event) => {
-  const link = event.target.closest("[data-products]");
+  const link = event.target.closest("[data-drilldown]");
   if (link && isRegularClick(event)) {
     event.preventDefault();
     history.pushState(null, "", link.href);
     state = readState();
     render();
-    title.tabIndex = -1;
-    title.focus();
+    const destination = link.dataset.drilldown === "billing" ? document.querySelector("#customer-detail") : title;
+    destination.tabIndex = -1;
+    destination.focus();
     return;
   }
   const button = event.target.closest("button");
@@ -475,7 +491,10 @@ results.addEventListener("click", (event) => {
   } else if (key) {
     sort = { view: table, key, direction: button.closest("th").getAttribute("aria-sort") === "descending" ? 1 : -1 };
     render();
-    results.querySelector(`[data-table="${table}"][data-sort="${key}"]`)?.focus();
+    const heading = results.querySelector(`[data-table="${table}"][data-sort="${key}"]`);
+    const disclosure = heading?.closest("details");
+    if (disclosure) disclosure.open = true;
+    heading?.focus();
   }
 });
 window.addEventListener("popstate", () => {

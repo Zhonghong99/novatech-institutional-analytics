@@ -12,6 +12,8 @@ In May 2026, Customer 15 had two accounts. Together they earned **$433.75** befo
 | ---: | ---: | ---: |
 | $433.75 | −$445.06 | **−$11.31** |
 
+**Try it in the [interactive demo](https://zhonghong99.github.io/novatech-institutional-analytics/?view=overview&customer=CL-015&matrix=month&start=2026-05-01&end=2026-05-31).** In the May 2026 row, choose **View billing** to see Customer 15’s operating profit, fees, rebates, partner credits, and final profit for the full month.
+
 **Try it in Excel.** Open [monthly_billing.csv](data/monthly_billing.csv) and filter `billing_month` to May 2026 (stored as `2026-05-01`) and `customer_name` to `Customer 15`. You'll find two rows, one per account. Add the amounts in `profit_before_adjustments_usd` and then in `profit_after_adjustments_usd` to see what changed. A minus sign means the company lost money.
 
 ## What you can do in Power BI
